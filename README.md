@@ -36,7 +36,7 @@ extensions/
 拉取全部扩展源码（首次或换机器）：
 
 ```bash
-git clone --recurse-submodules -b 1.47-leukeen https://github.com/leukeen/extensions.git
+git clone --recurse-submodules -b 1.47-leukeen https://github.com/leukeen/lfcwiki-Extensions.git
 ```
 
 已克隆过，补拉子模块：
