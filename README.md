@@ -19,7 +19,7 @@ MediaWiki 1.47 的扩展集合，独立于内核仓库、独立于站点根目�
 
 ```
 extensions/
-├── .gitmodules            # 34 个扩展的上游地址与分支
+├── .gitmodules            # 37 个扩展的上游地址与分支
 ├── LoadExtensions.php     # 扩展加载清单（唯一需要手改的文件）
 ├── README.md
 ├── docs/

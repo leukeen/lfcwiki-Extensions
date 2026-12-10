@@ -81,4 +81,11 @@ wfLoadExtension( 'VisualEditor', "$lfcwikiExtensionsPath/VisualEditor/extension.
 // W
 wfLoadExtension( 'WikiEditor', "$lfcwikiExtensionsPath/WikiEditor/extension.json" );
 
+// 搜索栈：三条顺序不可调换（Elastica → CirrusSearch → AdvancedSearch）
+// 放在文件末尾而不按字母顺序，是因为 AdvancedSearch 的 extension.json 声明依赖 CirrusSearch，
+// CirrusSearch 声明依赖 Elastica，按字母加载必然报“requires ...”错误。
+wfLoadExtension( 'Elastica', "$lfcwikiExtensionsPath/Elastica/extension.json" );
+wfLoadExtension( 'CirrusSearch', "$lfcwikiExtensionsPath/CirrusSearch/extension.json" );
+wfLoadExtension( 'AdvancedSearch', "$lfcwikiExtensionsPath/AdvancedSearch/extension.json" );
+
 unset( $lfcwikiExtensionsPath );

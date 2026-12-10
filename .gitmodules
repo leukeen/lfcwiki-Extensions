@@ -2,6 +2,10 @@
 	path = AbuseFilter
 	url = https://github.com/wikimedia/mediawiki-extensions-AbuseFilter.git
 	branch = REL1_47
+[submodule "AdvancedSearch"]
+	path = AdvancedSearch
+	url = https://github.com/wikimedia/mediawiki-extensions-AdvancedSearch.git
+	branch = REL1_47
 [submodule "CategoryTree"]
 	path = CategoryTree
 	url = https://github.com/wikimedia/mediawiki-extensions-CategoryTree.git
@@ -9,6 +13,10 @@
 [submodule "CheckUser"]
 	path = CheckUser
 	url = https://github.com/wikimedia/mediawiki-extensions-CheckUser.git
+	branch = REL1_47
+[submodule "CirrusSearch"]
+	path = CirrusSearch
+	url = https://github.com/wikimedia/mediawiki-extensions-CirrusSearch.git
 	branch = REL1_47
 [submodule "Cite"]
 	path = Cite
@@ -33,6 +41,10 @@
 [submodule "Echo"]
 	path = Echo
 	url = https://github.com/wikimedia/mediawiki-extensions-Echo.git
+	branch = REL1_47
+[submodule "Elastica"]
+	path = Elastica
+	url = https://github.com/wikimedia/mediawiki-extensions-Elastica.git
 	branch = REL1_47
 [submodule "Gadgets"]
 	path = Gadgets
