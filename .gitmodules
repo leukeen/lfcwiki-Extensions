@@ -86,6 +86,10 @@
 	path = Poem
 	url = https://github.com/wikimedia/mediawiki-extensions-Poem.git
 	branch = REL1_47
+[submodule "ReadingLists"]
+	path = ReadingLists
+	url = https://github.com/leukeen/mediawiki-extensions-ReadingLists.git
+	branch = 1.47-leukeen
 [submodule "ReplaceText"]
 	path = ReplaceText
 	url = https://github.com/wikimedia/mediawiki-extensions-ReplaceText.git

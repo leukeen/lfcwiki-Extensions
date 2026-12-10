@@ -60,6 +60,7 @@ wfLoadExtension( 'PdfHandler', "$lfcwikiExtensionsPath/PdfHandler/extension.json
 wfLoadExtension( 'Poem', "$lfcwikiExtensionsPath/Poem/extension.json" );
 
 // R
+wfLoadExtension( 'ReadingLists', "$lfcwikiExtensionsPath/ReadingLists/extension.json" );
 wfLoadExtension( 'ReplaceText', "$lfcwikiExtensionsPath/ReplaceText/extension.json" );
 
 // S
