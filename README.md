@@ -52,7 +52,7 @@ git submodule add -b REL1_47 https://github.com/wikimedia/mediawiki-extensions-�
 ```
 
 然后在 `LoadExtensions.php` 对应字母段加一行
-`wfLoadExtension( '新扩展名', "$leukeenExtensionsPath/新扩展名/extension.json" );`
+`wfLoadExtension( '新扩展名', "$lfcwikiExtensionsPath/新扩展名/extension.json" );`
 
 把某个扩展整体升到上游最新：
 

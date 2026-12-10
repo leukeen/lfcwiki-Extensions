@@ -13,71 +13,71 @@
  */
 
 // 扩展根目录（绝对路径，指向站点根目录之外的部署位置）
-$leukeenExtensionsPath = "/www/wwwroot/mw-utils/lfcwiki-Extensions";
+$lfcwikiExtensionsPath = "/www/wwwroot/mw-utils/lfcwiki-Extensions";
 
 // A
-wfLoadExtension( 'AbuseFilter', "$leukeenExtensionsPath/AbuseFilter/extension.json" );
+wfLoadExtension( 'AbuseFilter', "$lfcwikiExtensionsPath/AbuseFilter/extension.json" );
 
 // C
-wfLoadExtension( 'CategoryTree', "$leukeenExtensionsPath/CategoryTree/extension.json" );
-wfLoadExtension( 'CheckUser', "$leukeenExtensionsPath/CheckUser/extension.json" );
-wfLoadExtension( 'Cite', "$leukeenExtensionsPath/Cite/extension.json" );
-wfLoadExtension( 'CiteThisPage', "$leukeenExtensionsPath/CiteThisPage/extension.json" );
-wfLoadExtension( 'CodeMirror', "$leukeenExtensionsPath/CodeMirror/extension.json" );
-wfLoadExtension( 'ConfirmEdit', "$leukeenExtensionsPath/ConfirmEdit/extension.json" );
+wfLoadExtension( 'CategoryTree', "$lfcwikiExtensionsPath/CategoryTree/extension.json" );
+wfLoadExtension( 'CheckUser', "$lfcwikiExtensionsPath/CheckUser/extension.json" );
+wfLoadExtension( 'Cite', "$lfcwikiExtensionsPath/Cite/extension.json" );
+wfLoadExtension( 'CiteThisPage', "$lfcwikiExtensionsPath/CiteThisPage/extension.json" );
+wfLoadExtension( 'CodeMirror', "$lfcwikiExtensionsPath/CodeMirror/extension.json" );
+wfLoadExtension( 'ConfirmEdit', "$lfcwikiExtensionsPath/ConfirmEdit/extension.json" );
 
 // D
-wfLoadExtension( 'DiscussionTools', "$leukeenExtensionsPath/DiscussionTools/extension.json" );
+wfLoadExtension( 'DiscussionTools', "$lfcwikiExtensionsPath/DiscussionTools/extension.json" );
 
 // E
-wfLoadExtension( 'Echo', "$leukeenExtensionsPath/Echo/extension.json" );
+wfLoadExtension( 'Echo', "$lfcwikiExtensionsPath/Echo/extension.json" );
 
 // G
-wfLoadExtension( 'Gadgets', "$leukeenExtensionsPath/Gadgets/extension.json" );
+wfLoadExtension( 'Gadgets', "$lfcwikiExtensionsPath/Gadgets/extension.json" );
 
 // I
-wfLoadExtension( 'ImageMap', "$leukeenExtensionsPath/ImageMap/extension.json" );
-wfLoadExtension( 'InputBox', "$leukeenExtensionsPath/InputBox/extension.json" );
+wfLoadExtension( 'ImageMap', "$lfcwikiExtensionsPath/ImageMap/extension.json" );
+wfLoadExtension( 'InputBox', "$lfcwikiExtensionsPath/InputBox/extension.json" );
 
 // L
-wfLoadExtension( 'Linter', "$leukeenExtensionsPath/Linter/extension.json" );
-wfLoadExtension( 'LoginNotify', "$leukeenExtensionsPath/LoginNotify/extension.json" );
+wfLoadExtension( 'Linter', "$lfcwikiExtensionsPath/Linter/extension.json" );
+wfLoadExtension( 'LoginNotify', "$lfcwikiExtensionsPath/LoginNotify/extension.json" );
 
 // M
-wfLoadExtension( 'Math', "$leukeenExtensionsPath/Math/extension.json" );
-wfLoadExtension( 'MultimediaViewer', "$leukeenExtensionsPath/MultimediaViewer/extension.json" );
+wfLoadExtension( 'Math', "$lfcwikiExtensionsPath/Math/extension.json" );
+wfLoadExtension( 'MultimediaViewer', "$lfcwikiExtensionsPath/MultimediaViewer/extension.json" );
 
 // N
-wfLoadExtension( 'Nuke', "$leukeenExtensionsPath/Nuke/extension.json" );
+wfLoadExtension( 'Nuke', "$lfcwikiExtensionsPath/Nuke/extension.json" );
 
 // O
-wfLoadExtension( 'OATHAuth', "$leukeenExtensionsPath/OATHAuth/extension.json" );
+wfLoadExtension( 'OATHAuth', "$lfcwikiExtensionsPath/OATHAuth/extension.json" );
 
 // P
-wfLoadExtension( 'PageImages', "$leukeenExtensionsPath/PageImages/extension.json" );
-wfLoadExtension( 'ParserFunctions', "$leukeenExtensionsPath/ParserFunctions/extension.json" );
-wfLoadExtension( 'PdfHandler', "$leukeenExtensionsPath/PdfHandler/extension.json" );
-wfLoadExtension( 'Poem', "$leukeenExtensionsPath/Poem/extension.json" );
+wfLoadExtension( 'PageImages', "$lfcwikiExtensionsPath/PageImages/extension.json" );
+wfLoadExtension( 'ParserFunctions', "$lfcwikiExtensionsPath/ParserFunctions/extension.json" );
+wfLoadExtension( 'PdfHandler', "$lfcwikiExtensionsPath/PdfHandler/extension.json" );
+wfLoadExtension( 'Poem', "$lfcwikiExtensionsPath/Poem/extension.json" );
 
 // R
-wfLoadExtension( 'ReplaceText', "$leukeenExtensionsPath/ReplaceText/extension.json" );
+wfLoadExtension( 'ReplaceText', "$lfcwikiExtensionsPath/ReplaceText/extension.json" );
 
 // S
-wfLoadExtension( 'Scribunto', "$leukeenExtensionsPath/Scribunto/extension.json" );
-wfLoadExtension( 'SecureLinkFixer', "$leukeenExtensionsPath/SecureLinkFixer/extension.json" );
-wfLoadExtension( 'SpamBlacklist', "$leukeenExtensionsPath/SpamBlacklist/extension.json" );
+wfLoadExtension( 'Scribunto', "$lfcwikiExtensionsPath/Scribunto/extension.json" );
+wfLoadExtension( 'SecureLinkFixer', "$lfcwikiExtensionsPath/SecureLinkFixer/extension.json" );
+wfLoadExtension( 'SpamBlacklist', "$lfcwikiExtensionsPath/SpamBlacklist/extension.json" );
 
 // T
-wfLoadExtension( 'TemplateData', "$leukeenExtensionsPath/TemplateData/extension.json" );
-wfLoadExtension( 'TemplateStyles', "$leukeenExtensionsPath/TemplateStyles/extension.json" );
-wfLoadExtension( 'TextExtracts', "$leukeenExtensionsPath/TextExtracts/extension.json" );
-wfLoadExtension( 'Thanks', "$leukeenExtensionsPath/Thanks/extension.json" );
-wfLoadExtension( 'TitleBlacklist', "$leukeenExtensionsPath/TitleBlacklist/extension.json" );
+wfLoadExtension( 'TemplateData', "$lfcwikiExtensionsPath/TemplateData/extension.json" );
+wfLoadExtension( 'TemplateStyles', "$lfcwikiExtensionsPath/TemplateStyles/extension.json" );
+wfLoadExtension( 'TextExtracts', "$lfcwikiExtensionsPath/TextExtracts/extension.json" );
+wfLoadExtension( 'Thanks', "$lfcwikiExtensionsPath/Thanks/extension.json" );
+wfLoadExtension( 'TitleBlacklist', "$lfcwikiExtensionsPath/TitleBlacklist/extension.json" );
 
 // V
-wfLoadExtension( 'VisualEditor', "$leukeenExtensionsPath/VisualEditor/extension.json" );
+wfLoadExtension( 'VisualEditor', "$lfcwikiExtensionsPath/VisualEditor/extension.json" );
 
 // W
-wfLoadExtension( 'WikiEditor', "$leukeenExtensionsPath/WikiEditor/extension.json" );
+wfLoadExtension( 'WikiEditor', "$lfcwikiExtensionsPath/WikiEditor/extension.json" );
 
-unset( $leukeenExtensionsPath );
+unset( $lfcwikiExtensionsPath );
