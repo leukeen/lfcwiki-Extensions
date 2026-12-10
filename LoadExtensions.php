@@ -5,7 +5,7 @@
  * 本文件由媒体维基内核的 LocalSettings.php 引入，所有扩展的启用与顺序集中在此处维护，
  * 内核仓库不再逐条书写 wfLoadExtension()。
  *
- * 部署位置：/www/wwwroot/mw-utils/Leukeen-Extensions（站点根目录之外）
+ * 部署位置：/www/wwwroot/mw-utils/lfcwiki-Extensions（站点根目录之外）
  * 说明文档：docs/部署-扩展外置.md
  *
  * 要新增扩展：先在仓库里 git submodule add，再回到本文件对应字母段追加一行。
@@ -13,7 +13,7 @@
  */
 
 // 扩展根目录（绝对路径，指向站点根目录之外的部署位置）
-$leukeenExtensionsPath = "/www/wwwroot/mw-utils/Leukeen-Extensions";
+$leukeenExtensionsPath = "/www/wwwroot/mw-utils/lfcwiki-Extensions";
 
 // A
 wfLoadExtension( 'AbuseFilter', "$leukeenExtensionsPath/AbuseFilter/extension.json" );

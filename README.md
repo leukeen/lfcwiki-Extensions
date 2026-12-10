@@ -13,7 +13,7 @@ MediaWiki 1.47 的扩展集合，独立于内核仓库、独立于站点根目�
 - 一套扩展集合可以复用到别的站点
 - 扩展的增删、版本固定、二次开发补丁，都在这个仓库里留痕
 
-部署位置在站点根目录之外（`/www/wwwroot/mw-utils/Leukeen-Extensions`），浏览器访问不到源码目录。
+部署位置在站点根目录之外（`/www/wwwroot/mw-utils/lfcwiki-Extensions`），浏览器访问不到源码目录。
 
 ## 结构
 
@@ -73,7 +73,7 @@ git commit -m "chore(ext): 升级 扩展名 到上游最新 REL1_47"
 
 ## 部署
 
-见 [docs/部署-扩展外置.md](docs/部署-扩展外置.md)。核心要点：仓库克隆到 `/www/wwwroot/mw-utils/Leukeen-Extensions`，
+见 [docs/部署-扩展外置.md](docs/部署-扩展外置.md)。核心要点：仓库克隆到 `/www/wwwroot/mw-utils/lfcwiki-Extensions`，
 并由内核 `LocalSettings.php` 通过 `$wgExtensionDirectory` + `LoadExtensions.php` 接入。
 
 ## 许可
