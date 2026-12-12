@@ -109,6 +109,7 @@ wfLoadExtension( 'Gadgets', "$lfcwikiExtensionsPath/Gadgets/extension.json" );  
 wfLoadExtension( 'LoginNotify', "$lfcwikiExtensionsPath/LoginNotify/extension.json" );        // 异地登录提醒，依赖 Echo，必须排在其后
 wfLoadExtension( 'ReadingLists', "$lfcwikiExtensionsPath/ReadingLists/extension.json" );      // 跨设备阅读清单
 wfLoadExtension( 'Thanks', "$lfcwikiExtensionsPath/Thanks/extension.json" );                  // 感谢按钮，依赖 Echo
+wfLoadExtension( 'UserProfileV2', "$lfcwikiExtensionsPath/UserProfileV2/extension.json" ); // 用户主页（头像、简介、全局编辑数），替代 SocialProfile
 
 /* ------------------------------------------------------------------
  * 八、界面增强与预览

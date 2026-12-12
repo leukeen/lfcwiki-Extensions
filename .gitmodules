@@ -234,3 +234,7 @@
 	path = SyntaxHighlight_GeSHi
 	url = https://github.com/wikimedia/mediawiki-extensions-SyntaxHighlight_GeSHi
 	branch = REL1_47
+[submodule "UserProfileV2"]
+	path = UserProfileV2
+	url = https://gitlab.com/telepedia/extensions/userprofilev2
+	branch = main
