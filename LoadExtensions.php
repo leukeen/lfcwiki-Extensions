@@ -28,6 +28,7 @@ $lfcwikiExtensionsPath = "/www/wwwroot/mw-utils/lfcwiki-Extensions";
 wfLoadExtension( 'CategoryTree', "$lfcwikiExtensionsPath/CategoryTree/extension.json" );      // <categorytree>
 wfLoadExtension( 'Cite', "$lfcwikiExtensionsPath/Cite/extension.json" );                      // <ref>，模板引用体系的地基
 wfLoadExtension( 'CSS', "$lfcwikiExtensionsPath/CSS/extension.json" );                        // {{#css}}，页内样式
+wfLoadExtension( 'DynamicPageList4', "$lfcwikiExtensionsPath/DynamicPageList4/extension.json" ); // <dpl> 与 {{#dpl:}}，四站首页/导航硬依赖
 wfLoadExtension( 'ImageMap', "$lfcwikiExtensionsPath/ImageMap/extension.json" );              // <imagemap>
 wfLoadExtension( 'InputBox', "$lfcwikiExtensionsPath/InputBox/extension.json" );              // <inputbox>
 wfLoadExtension( 'LabeledSectionTransclusion', "$lfcwikiExtensionsPath/LabeledSectionTransclusion/extension.json" ); // <section>、{{#lst}}
@@ -45,6 +46,8 @@ wfLoadExtension( 'TemplateStyles', "$lfcwikiExtensionsPath/TemplateStyles/extens
 wfLoadExtension( 'TemplateStylesExtender', "$lfcwikiExtensionsPath/TemplateStylesExtender/extension.json" ); // 放开 TemplateStyles 的选择器与 @media；必须排在 TemplateStyles 之后
 wfLoadExtension( 'Variables', "$lfcwikiExtensionsPath/Variables/extension.json" );            // {{#var}} 系列
 wfLoadExtension( 'VariablesLua', "$lfcwikiExtensionsPath/VariablesLua/extension.json" );      // Lua 读写 Variables；依赖 Variables 与 Scribunto，排在两者之后
+wfLoadExtension( 'MyVariables', "$lfcwikiExtensionsPath/MyVariables/extension.json" ); // {{CURRENTUSER}}、{{PAGEIMAGE}} 等只读变量
+wfLoadExtension( 'Cargo', "$lfcwikiExtensionsPath/Cargo/extension.json" ); // {{#cargo_query}} 结构化数据表；建表需 update.php
 
 /* ------------------------------------------------------------------
  * 二、特殊页面与维护工具
@@ -61,6 +64,7 @@ wfLoadExtension( 'Purge', "$lfcwikiExtensionsPath/Purge/extension.json" );      
 wfLoadExtension( 'ReplaceText', "$lfcwikiExtensionsPath/ReplaceText/extension.json" );        // 正则批量替换，默认只对 sysop 开放
 wfLoadExtension( 'SoftRedirector', "$lfcwikiExtensionsPath/SoftRedirector/extension.json" );  // 软重定向（{{softredirect}}），入链加标记
 wfLoadExtension( 'UrlShortener', "$lfcwikiExtensionsPath/UrlShortener/extension.json" );      // Special:UrlShortener，短码指向 /r/；需 nginx 重写 + urlshortcodes 表
+wfLoadExtension( 'OrphanedTalkPages', "$lfcwikiExtensionsPath/OrphanedTalkPages/extension.json" ); // Special:OrphanedTalkPages，列出没有内容页的讨论页
 
 /* ------------------------------------------------------------------
  * 三、编辑器
@@ -69,20 +73,24 @@ wfLoadExtension( 'UrlShortener', "$lfcwikiExtensionsPath/UrlShortener/extension.
 wfLoadExtension( 'CodeMirror', "$lfcwikiExtensionsPath/CodeMirror/extension.json" );          // wikitext 语法高亮
 wfLoadExtension( 'RevisionSlider', "$lfcwikiExtensionsPath/RevisionSlider/extension.json" );  // 版本差异页的可拖拽时间轴
 wfLoadExtension( 'SandboxLink', "$lfcwikiExtensionsPath/SandboxLink/extension.json" );        // 个人工具栏「我的沙盒」入口
+wfLoadExtension( 'TemplateSandbox', "$lfcwikiExtensionsPath/TemplateSandbox/extension.json" ); // Special:TemplateSandbox，模板改动的沙盒预览
 wfLoadExtension( 'TwoColConflict', "$lfcwikiExtensionsPath/TwoColConflict/extension.json" );  // 双栏编辑冲突解决
 wfLoadExtension( 'VisualEditor', "$lfcwikiExtensionsPath/VisualEditor/extension.json" );      // 可视化编辑
 wfLoadExtension( 'WikiEditor', "$lfcwikiExtensionsPath/WikiEditor/extension.json" );          // 传统编辑工具栏
 wfLoadExtension( 'TemplateWizard', "$lfcwikiExtensionsPath/TemplateWizard/extension.json" );  // 模板插入向导；requires TemplateData 与 WikiEditor，必须排在两者之后
+wfLoadExtension( 'PageForms', "$lfcwikiExtensionsPath/PageForms/extension.json" ); // 用表单填模板参数建页/改页；与 Cargo 配套
 
 /* ------------------------------------------------------------------
  * 四、反滥用与安全
  * ------------------------------------------------------------------ */
 
 wfLoadExtension( 'AbuseFilter', "$lfcwikiExtensionsPath/AbuseFilter/extension.json" );        // 编辑行为自动判定
+wfLoadExtension( 'AntiSpoof', "$lfcwikiExtensionsPath/AntiSpoof/extension.json" ); // 阻止与既有用户名形近的账号注册
 wfLoadExtension( 'ConfirmEdit', "$lfcwikiExtensionsPath/ConfirmEdit/extension.json" );        // 验证码框架（模块另配）
 wfLoadExtension( 'SecureLinkFixer', "$lfcwikiExtensionsPath/SecureLinkFixer/extension.json" ); // 外链 http 自动升 https
 wfLoadExtension( 'SpamBlacklist', "$lfcwikiExtensionsPath/SpamBlacklist/extension.json" );    // 外链黑名单
 wfLoadExtension( 'TitleBlacklist', "$lfcwikiExtensionsPath/TitleBlacklist/extension.json" );  // 标题/用户名黑名单
+wfLoadExtension( 'Lockdown', "$lfcwikiExtensionsPath/Lockdown/extension.json" ); // 按命名空间/页面限制某用户组的查看与编辑
 
 /* ------------------------------------------------------------------
  * 五、接口与数据（给 API 与摘要卡片供料）
@@ -90,6 +98,7 @@ wfLoadExtension( 'TitleBlacklist', "$lfcwikiExtensionsPath/TitleBlacklist/extens
 
 wfLoadExtension( 'PageImages', "$lfcwikiExtensionsPath/PageImages/extension.json" );          // 页面主图
 wfLoadExtension( 'TextExtracts', "$lfcwikiExtensionsPath/TextExtracts/extension.json" );      // 纯文本摘要
+wfLoadExtension( 'JsonConfig', "$lfcwikiExtensionsPath/JsonConfig/extension.json" ); // 用 wiki 页面存带 schema 校验的 JSON 配置
 
 /* ------------------------------------------------------------------
  * 六、媒体文件处理程序
@@ -97,6 +106,7 @@ wfLoadExtension( 'TextExtracts', "$lfcwikiExtensionsPath/TextExtracts/extension.
 
 wfLoadExtension( 'MultimediaViewer', "$lfcwikiExtensionsPath/MultimediaViewer/extension.json" ); // 点图放大
 wfLoadExtension( 'PdfHandler', "$lfcwikiExtensionsPath/PdfHandler/extension.json" );          // PDF 转图，需 Ghostscript + ImageMagick
+wfLoadExtension( 'CommonsMetadata', "$lfcwikiExtensionsPath/CommonsMetadata/extension.json" ); // 从文件页模板抽作者/许可/来源，供信息卡与 API
 
 /* ------------------------------------------------------------------
  * 七、通知、社区与用户偏好
@@ -110,6 +120,13 @@ wfLoadExtension( 'LoginNotify', "$lfcwikiExtensionsPath/LoginNotify/extension.js
 wfLoadExtension( 'ReadingLists', "$lfcwikiExtensionsPath/ReadingLists/extension.json" );      // 跨设备阅读清单
 wfLoadExtension( 'Thanks', "$lfcwikiExtensionsPath/Thanks/extension.json" );                  // 感谢按钮，依赖 Echo
 wfLoadExtension( 'UserProfileV2', "$lfcwikiExtensionsPath/UserProfileV2/extension.json" ); // 用户主页（头像、简介、全局编辑数），替代 SocialProfile
+// CommentStreams 依赖 mwstake 的 componentloader/events，这两个包只写在扩展自己的 vendor 里，
+// MediaWiki 不会自动加载扩展的 vendor，所以先手动 require 它的 autoload（提供 mwsInitComponents()）。
+require_once "$lfcwikiExtensionsPath/CommentStreams/vendor/autoload.php";
+wfLoadExtension( 'CommentStreams', "$lfcwikiExtensionsPath/CommentStreams/extension.json" ); // 页面底部评论区（回复/点赞）；依赖 mwstake 组件，vendor 已随目录安装
+wfLoadExtension( 'CreateUserPage', "$lfcwikiExtensionsPath/CreateUserPage/extension.json" ); // 用户首次登录自动生成用户页
+wfLoadExtension( 'NewSignupPage', "$lfcwikiExtensionsPath/NewSignupPage/extension.json" ); // 注册页插入宣传文案
+wfLoadExtension( 'DarkMode', "$lfcwikiExtensionsPath/DarkMode/extension.json" ); // 独立的深浅色切换开关
 
 /* ------------------------------------------------------------------
  * 八、界面增强与预览
@@ -119,6 +136,10 @@ wfLoadExtension( 'UserProfileV2', "$lfcwikiExtensionsPath/UserProfileV2/extensio
 
 wfLoadExtension( 'Popups', "$lfcwikiExtensionsPath/Popups/extension.json" );                  // 悬停预览弹窗（摘要 + 主图）
 wfLoadExtension( 'RelatedArticles', "$lfcwikiExtensionsPath/RelatedArticles/extension.json" ); // 页脚「相关条目」，走 CirrusSearch
+wfLoadExtension( 'CookieWarning', "$lfcwikiExtensionsPath/CookieWarning/extension.json" ); // 页面顶部 Cookie 使用提示，可关闭
+wfLoadExtension( 'DismissableSiteNotice', "$lfcwikiExtensionsPath/DismissableSiteNotice/extension.json" ); // 可关闭的全站公告条
+wfLoadExtension( 'UploadsLink', "$lfcwikiExtensionsPath/UploadsLink/extension.json" ); // 个人工具栏「我的上传」入口
+wfLoadExtension( 'InterwikiDispatcher', "$lfcwikiExtensionsPath/InterwikiDispatcher/extension.json" ); // 多级 interwiki 前缀展开（$wgIWDPrefixes）
 
 /* ------------------------------------------------------------------
  * 九、搜索栈（顺序敏感，放在最后）
@@ -129,5 +150,7 @@ wfLoadExtension( 'RelatedArticles', "$lfcwikiExtensionsPath/RelatedArticles/exte
 wfLoadExtension( 'Elastica', "$lfcwikiExtensionsPath/Elastica/extension.json" );
 wfLoadExtension( 'CirrusSearch', "$lfcwikiExtensionsPath/CirrusSearch/extension.json" );
 wfLoadExtension( 'AdvancedSearch', "$lfcwikiExtensionsPath/AdvancedSearch/extension.json" );
+wfLoadExtension( 'MediaSearch', "$lfcwikiExtensionsPath/MediaSearch/extension.json" ); // Special:MediaSearch，按类型/尺寸/许可筛媒体；依赖 CirrusSearch
+wfLoadExtension( 'SearchDigest', "$lfcwikiExtensionsPath/SearchDigest/extension.json" );      // Special:SearchDigest，统计零结果搜索词
 
 unset( $lfcwikiExtensionsPath );

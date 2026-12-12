@@ -238,3 +238,83 @@
 	path = UserProfileV2
 	url = https://gitlab.com/telepedia/extensions/userprofilev2
 	branch = main
+[submodule "DynamicPageList4"]
+	path = DynamicPageList4
+	url = https://github.com/Universal-Omega/DynamicPageList4.git
+	branch = main
+[submodule "TemplateSandbox"]
+	path = TemplateSandbox
+	url = https://github.com/wikimedia/mediawiki-extensions-TemplateSandbox.git
+	branch = REL1_47
+[submodule "SearchDigest"]
+	path = SearchDigest
+	url = https://github.com/weirdgloop/mediawiki-extensions-SearchDigest.git
+	branch = main
+[submodule "CookieWarning"]
+	path = CookieWarning
+	url = https://github.com/wikimedia/mediawiki-extensions-CookieWarning.git
+	branch = REL1_47
+[submodule "DismissableSiteNotice"]
+	path = DismissableSiteNotice
+	url = https://github.com/wikimedia/mediawiki-extensions-DismissableSiteNotice.git
+	branch = REL1_47
+[submodule "JsonConfig"]
+	path = JsonConfig
+	url = https://github.com/wikimedia/mediawiki-extensions-JsonConfig.git
+	branch = REL1_47
+[submodule "Lockdown"]
+	path = Lockdown
+	url = https://github.com/wikimedia/mediawiki-extensions-Lockdown.git
+	branch = REL1_47
+[submodule "CreateUserPage"]
+	path = CreateUserPage
+	url = https://github.com/wikimedia/mediawiki-extensions-CreateUserPage.git
+	branch = REL1_47
+[submodule "OrphanedTalkPages"]
+	path = OrphanedTalkPages
+	url = https://github.com/wikimedia/mediawiki-extensions-OrphanedTalkPages.git
+	branch = REL1_47
+[submodule "UploadsLink"]
+	path = UploadsLink
+	url = https://github.com/wikimedia/mediawiki-extensions-UploadsLink.git
+	branch = REL1_47
+[submodule "MediaSearch"]
+	path = MediaSearch
+	url = https://github.com/wikimedia/mediawiki-extensions-MediaSearch.git
+	branch = REL1_47
+[submodule "NewSignupPage"]
+	path = NewSignupPage
+	url = https://github.com/wikimedia/mediawiki-extensions-NewSignupPage.git
+	branch = REL1_47
+[submodule "DarkMode"]
+	path = DarkMode
+	url = https://github.com/wikimedia/mediawiki-extensions-DarkMode.git
+	branch = REL1_47
+[submodule "MyVariables"]
+	path = MyVariables
+	url = https://github.com/wikimedia/mediawiki-extensions-MyVariables.git
+	branch = REL1_47
+[submodule "AntiSpoof"]
+	path = AntiSpoof
+	url = https://github.com/wikimedia/mediawiki-extensions-AntiSpoof.git
+	branch = REL1_47
+[submodule "CommonsMetadata"]
+	path = CommonsMetadata
+	url = https://github.com/wikimedia/mediawiki-extensions-CommonsMetadata.git
+	branch = REL1_47
+[submodule "Cargo"]
+	path = Cargo
+	url = https://github.com/wikimedia/mediawiki-extensions-Cargo.git
+	branch = REL1_47
+[submodule "PageForms"]
+	path = PageForms
+	url = https://github.com/wikimedia/mediawiki-extensions-PageForms.git
+	branch = REL1_47
+[submodule "CommentStreams"]
+	path = CommentStreams
+	url = https://github.com/wikimedia/mediawiki-extensions-CommentStreams.git
+	branch = REL1_47
+[submodule "InterwikiDispatcher"]
+	path = InterwikiDispatcher
+	url = https://github.com/Markus-Rost/InterwikiDispatcher.git
+	branch = master
