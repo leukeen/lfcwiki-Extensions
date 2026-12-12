@@ -19,11 +19,13 @@ MediaWiki 1.47 的扩展集合，独立于内核仓库、独立于站点根目�
 
 ```
 extensions/
-├── .gitmodules            # 37 个扩展的上游地址与分支
+├── .gitmodules            # 80 个扩展的上游地址与分支
 ├── LoadExtensions.php     # 扩展加载清单（唯一需要手改的文件）
 ├── README.md
 ├── docs/
 │   └── 部署-扩展外置.md
+├── scripts/
+│   └── install-extension-deps.sh  # 重建后补装 Composer 依赖
 ├── AbuseFilter/           # 子模块
 ├── CategoryTree/          # 子模块
 └── ...
@@ -43,6 +45,12 @@ git clone --recurse-submodules -b 1.47-leukeen https://github.com/leukeen/lfcwik
 
 ```bash
 git submodule update --init --recursive
+```
+
+补装扩展的 Composer 依赖（`vendor/` 不进 git，AntiSpoof、CommentStreams 缺了会 500）：
+
+```bash
+bash scripts/install-extension-deps.sh
 ```
 
 新增一个扩展：
@@ -79,4 +87,4 @@ git commit -m "chore(ext): 升级 扩展名 到上游最新 REL1_47"
 ## 许可
 
 各扩展版权归各自上游作者所有，许可协议见各子模块目录内的 `COPYING` / `LICENSE`。本仓库自身只包含
-`LoadExtensions.php`、`.gitmodules` 与本说明文档。
+`LoadExtensions.php`、`.gitmodules`、`scripts/`、`docs/` 与本说明文档。
