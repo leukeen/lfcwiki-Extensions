@@ -67,6 +67,7 @@ wfLoadExtension( 'ReplaceText', "$lfcwikiExtensionsPath/ReplaceText/extension.js
 wfLoadExtension( 'Scribunto', "$lfcwikiExtensionsPath/Scribunto/extension.json" );
 wfLoadExtension( 'SecureLinkFixer', "$lfcwikiExtensionsPath/SecureLinkFixer/extension.json" );
 wfLoadExtension( 'SpamBlacklist', "$lfcwikiExtensionsPath/SpamBlacklist/extension.json" );
+wfLoadExtension( 'SyntaxHighlight_GeSHi', "$lfcwikiExtensionsPath/SyntaxHighlight_GeSHi/extension.json" );
 
 // T
 wfLoadExtension( 'TemplateData', "$lfcwikiExtensionsPath/TemplateData/extension.json" );
