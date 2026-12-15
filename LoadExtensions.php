@@ -142,7 +142,15 @@ wfLoadExtension( 'UploadsLink', "$lfcwikiExtensionsPath/UploadsLink/extension.js
 wfLoadExtension( 'InterwikiDispatcher', "$lfcwikiExtensionsPath/InterwikiDispatcher/extension.json" ); // 多级 interwiki 前缀展开（$wgIWDPrefixes）
 
 /* ------------------------------------------------------------------
- * 九、搜索栈（顺序敏感，放在最后）
+ * 九、消息文案（版权协议文本的本地覆盖）
+ * 覆盖内核自带的 CC/GFDL 授权文本：站外 interwiki 前缀统一到本站已有的 qwbk / wikipedia，
+ * creativecommons: 内链改为 https 外链。无依赖，不参与解析，位置不影响页面输出。
+ * ------------------------------------------------------------------ */
+
+wfLoadExtension( 'lfcwikiMessages', "$lfcwikiExtensionsPath/lfcwikiMessages/extension.json" ); // CC 与 GFDL 授权文案本地化
+
+/* ------------------------------------------------------------------
+ * 十、搜索栈（顺序敏感，放在最后）
  * 三条不能调换：AdvancedSearch 的 extension.json 声明依赖 CirrusSearch，
  * CirrusSearch 声明依赖 Elastica。按字母顺序加载必然报 “requires ...”。
  * ------------------------------------------------------------------ */
