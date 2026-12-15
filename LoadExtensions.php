@@ -38,8 +38,22 @@ wfLoadExtension( 'NoTitle', "$lfcwikiExtensionsPath/NoTitle/extension.json" );  
 wfLoadExtension( 'ParserFunctions', "$lfcwikiExtensionsPath/ParserFunctions/extension.json" ); // #if / #switch / #time
 wfLoadExtension( 'Poem', "$lfcwikiExtensionsPath/Poem/extension.json" );                      // <poem>
 wfLoadExtension( 'Scribunto', "$lfcwikiExtensionsPath/Scribunto/extension.json" );            // Lua 模块引擎（LuaSandbox）
+// ── Lua 引擎：Scribunto 走 LuaSandbox ──
+// LuaSandbox 4.1.3 由 PECL 源码编译，链接系统 liblua5.1（Debian 包 lua5.1、liblua5.1-0-dev）
+// 扩展本体已在 php.ini 与 php-cli.ini 注册，缺失时 Scribunto 会直接报 no engine
+$wgScribuntoDefaultEngine = 'luasandbox';
+$wgScribuntoEngineConf['luasandbox']['cpuLimit'] = 10;
+$wgScribuntoEngineConf['luasandbox']['memoryLimit'] = 52428800;
+
 wfLoadExtension( 'ShortDescription', "$lfcwikiExtensionsPath/ShortDescription/extension.json" ); // {{SHORTDESC}}，喂给搜索卡片与标题下 tagline
+// 简短描述（ShortDescription）：标题下方显示 tagline，同时供搜索卡片使用
+$wgShortDescriptionEnableTagline = true;
+
 wfLoadExtension( 'SyntaxHighlight_GeSHi', "$lfcwikiExtensionsPath/SyntaxHighlight_GeSHi/extension.json" ); // <syntaxhighlight>，实际由 Pygments 驱动
+// ── 代码高亮：SyntaxHighlight_GeSHi ──
+// 在 LoadExtensions.php 的 S 段加载。自带 pygments 2.21.0，需要 python3 与 proc_open
+// （proc_open 未在 disable_functions 内，ability-shell 检查通过）
+
 wfLoadExtension( 'TabberNeue', "$lfcwikiExtensionsPath/TabberNeue/extension.json" );          // <tabber> / <notabtoc>
 wfLoadExtension( 'TemplateData', "$lfcwikiExtensionsPath/TemplateData/extension.json" );      // 模板参数说明，可视化编辑器依赖
 wfLoadExtension( 'TemplateStyles', "$lfcwikiExtensionsPath/TemplateStyles/extension.json" );  // <templatestyles>
@@ -56,14 +70,51 @@ wfLoadExtension( 'Cargo', "$lfcwikiExtensionsPath/Cargo/extension.json" ); // {{
 wfLoadExtension( 'CheckUser', "$lfcwikiExtensionsPath/CheckUser/extension.json" );            // Special:CheckUser，需 checkuser 权限
 wfLoadExtension( 'CiteThisPage', "$lfcwikiExtensionsPath/CiteThisPage/extension.json" );      // Special:CiteThisPage
 wfLoadExtension( 'ContributionScores', "$lfcwikiExtensionsPath/ContributionScores/extension.json" ); // Special:ContributionScores，按编辑量排行
+// 贡献分数（ContributionScores）：Special:ContributionScores 展示 7 天 / 30 天两个榜单
+$wgContribScoreReports              = [ [ 7, 10 ], [ 30, 10 ] ];
+$wgContribScoreIgnoreBots           = true;
+$wgContribScoreIgnoreBlockedUsers   = true;
+
 wfLoadExtension( 'Disambiguator', "$lfcwikiExtensionsPath/Disambiguator/extension.json" );    // __DISAMBIG__ 标记，Special:DisambiguationPages
 wfLoadExtension( 'Linter', "$lfcwikiExtensionsPath/Linter/extension.json" );                  // Special:Linter，标记不合规 wikitext
 wfLoadExtension( 'Nuke', "$lfcwikiExtensionsPath/Nuke/extension.json" );                      // 批量删除某用户贡献
 wfLoadExtension( 'OATHAuth', "$lfcwikiExtensionsPath/OATHAuth/extension.json" );              // 两步验证
 wfLoadExtension( 'Purge', "$lfcwikiExtensionsPath/Purge/extension.json" );                    // 页面顶部「刷新缓存」标签
+// 刷新缓存（Purge）：扩展 2.0.0 注册的是 MW 1.35 之前的老钩子名 SkinTemplateNavigation，
+// 1.47 只剩 SkinTemplateNavigation::Universal，钩子不触发，所以菜单里一直没有入口。
+// 这里按同一语义补链接，并挂上扩展自带的 ext.purge.js——它走 api.php POST 后 reload，
+// 避免 GET action=purge 落进 OOUI 确认表单。扩展代码不动。
+$wgHooks['SkinTemplateNavigation::Universal'][] = static function ( $skinTemplate, &$links ) {
+	$title = $skinTemplate->getRelevantTitle();
+	if ( $title->getNamespace() === NS_SPECIAL ) {
+		return;
+	}
+	if ( !$skinTemplate->getAuthority()->isAllowed( 'purge' ) ) {
+		return;
+	}
+	$links['actions']['purge'] = [
+		'text' => wfMessage( 'purge' )->text(),
+		'href' => $title->getLocalUrl( 'action=purge' ),
+	];
+	$skinTemplate->getOutput()->addModules( 'ext.purge' );
+};
+
+// 允许行政员编辑 Special:Interwiki 的跨 wiki 前缀表
+
 wfLoadExtension( 'ReplaceText', "$lfcwikiExtensionsPath/ReplaceText/extension.json" );        // 正则批量替换，默认只对 sysop 开放
 wfLoadExtension( 'SoftRedirector', "$lfcwikiExtensionsPath/SoftRedirector/extension.json" );  // 软重定向（{{softredirect}}），入链加标记
+// 消歧义（Disambiguator）与软重定向（SoftRedirector）：入链加虚线提示，避免读者点错
+$wgDisambiguatorIndicateLinks  = true;
+$wgSoftRedirectorIndicateLinks = true;
+
 wfLoadExtension( 'UrlShortener', "$lfcwikiExtensionsPath/UrlShortener/extension.json" );      // Special:UrlShortener，短码指向 /r/；需 nginx 重写 + urlshortcodes 表
+// 短链接（UrlShortener）：/r/xxxx → Special:UrlRedirect/xxxx
+// 短码字符集由扩展自带（UrlShortenerIdSet 去掉了 0O1lI 等易混字符），随机生成，无需配置。
+// 域名白名单留 false 时自动取 $wgServer；nginx 侧需把 /r/ 重写进 index.php。
+$wgUrlShortenerTemplate     = '/r/$1';
+$wgUrlShortenerEnableSidebar = true;   // 侧栏「获取短链接」
+$wgUrlShortenerEnableQrCode  = true;
+
 wfLoadExtension( 'OrphanedTalkPages', "$lfcwikiExtensionsPath/OrphanedTalkPages/extension.json" ); // Special:OrphanedTalkPages，列出没有内容页的讨论页
 
 /* ------------------------------------------------------------------
@@ -75,6 +126,9 @@ wfLoadExtension( 'RevisionSlider', "$lfcwikiExtensionsPath/RevisionSlider/extens
 wfLoadExtension( 'SandboxLink', "$lfcwikiExtensionsPath/SandboxLink/extension.json" );        // 个人工具栏「我的沙盒」入口
 wfLoadExtension( 'TemplateSandbox', "$lfcwikiExtensionsPath/TemplateSandbox/extension.json" ); // Special:TemplateSandbox，模板改动的沙盒预览
 wfLoadExtension( 'TwoColConflict', "$lfcwikiExtensionsPath/TwoColConflict/extension.json" );  // 双栏编辑冲突解决
+// 双栏编辑冲突（TwoColConflict）：默认登记为 Beta 功能，关掉门控让所有人直接用到
+$wgTwoColConflictBetaFeature = true;
+
 wfLoadExtension( 'VisualEditor', "$lfcwikiExtensionsPath/VisualEditor/extension.json" );      // 可视化编辑
 wfLoadExtension( 'WikiEditor', "$lfcwikiExtensionsPath/WikiEditor/extension.json" );          // 传统编辑工具栏
 wfLoadExtension( 'TemplateWizard', "$lfcwikiExtensionsPath/TemplateWizard/extension.json" );  // 模板插入向导；requires TemplateData 与 WikiEditor，必须排在两者之后
@@ -125,6 +179,8 @@ wfLoadExtension( 'UserProfileV2', "$lfcwikiExtensionsPath/UserProfileV2/extensio
 require_once "$lfcwikiExtensionsPath/CommentStreams/vendor/autoload.php";
 wfLoadExtension( 'CommentStreams', "$lfcwikiExtensionsPath/CommentStreams/extension.json" ); // 页面底部评论区（回复/点赞）；依赖 mwstake 组件，vendor 已随目录安装
 wfLoadExtension( 'CreateUserPage', "$lfcwikiExtensionsPath/CreateUserPage/extension.json" ); // 用户首次登录自动生成用户页
+$wgCreateUserPage_AutoCreateUser = 'New user page'; // 用户页编辑归因到该系统账号
+$wgCreateUserPage_PageContent    = '{{用户页}}';     // 模板尚未建立，建好后自动生效
 wfLoadExtension( 'NewSignupPage', "$lfcwikiExtensionsPath/NewSignupPage/extension.json" ); // 注册页插入宣传文案
 wfLoadExtension( 'DarkMode', "$lfcwikiExtensionsPath/DarkMode/extension.json" ); // 独立的深浅色切换开关
 
@@ -135,11 +191,53 @@ wfLoadExtension( 'DarkMode', "$lfcwikiExtensionsPath/DarkMode/extension.json" );
  * ------------------------------------------------------------------ */
 
 wfLoadExtension( 'Popups', "$lfcwikiExtensionsPath/Popups/extension.json" );                  // 悬停预览弹窗（摘要 + 主图）
+
+// 悬停预览（Popups）：摘要与主图分别来自 TextExtracts 与 PageImages，两者已在第五段。
+// 隐藏偏好页里的开关，等于装完即对所有人生效；想关的人仍可在偏好里找到。
+$wgPopupsHideOptInOnPreferencesPage = true;
+
 wfLoadExtension( 'RelatedArticles', "$lfcwikiExtensionsPath/RelatedArticles/extension.json" ); // 页脚「相关条目」，走 CirrusSearch
+// 相关条目（RelatedArticles）：卡片只在白名单皮肤里渲染，
+// 默认只有 minerva / vector / timeless，本站默认皮肤是 citizen，必须显式加进来。
+$wgRelatedArticlesFooterAllowedSkins = [ 'citizen', 'vector', 'vector-2022', 'minerva' ];
+$wgRelatedArticlesUseCirrusSearch     = true;  // 已跑 CirrusSearch，不用 SQL 兜底
+$wgRelatedArticlesOnlyUseCirrusSearch = true;
+$wgRelatedArticlesCardLimit           = 3;
+
 wfLoadExtension( 'CookieWarning', "$lfcwikiExtensionsPath/CookieWarning/extension.json" ); // 页面顶部 Cookie 使用提示，可关闭
 wfLoadExtension( 'DismissableSiteNotice', "$lfcwikiExtensionsPath/DismissableSiteNotice/extension.json" ); // 可关闭的全站公告条
 wfLoadExtension( 'UploadsLink', "$lfcwikiExtensionsPath/UploadsLink/extension.json" ); // 个人工具栏「我的上传」入口
 wfLoadExtension( 'InterwikiDispatcher', "$lfcwikiExtensionsPath/InterwikiDispatcher/extension.json" ); // 多级 interwiki 前缀展开（$wgIWDPrefixes）
+// InterwikiDispatcher：多级跨 wiki 前缀（$1 页面、$2 域名、$3 语言）。
+// 前提：本站 interwiki 表里必须已有同名基础前缀（fandom、mh 已用 SQL 写入），否则规则不生效。
+$wgIWDPrefixes[] = [
+	'interwiki' => 'fandom',
+	'url'       => 'https://$2.fandom.com/wiki/$1',
+	'urlInt'    => 'https://$2.fandom.com/$3/wiki/$1',
+];
+
+$wgIWDPrefixes[] = [
+	'interwiki' => 'mh',
+	'url'       => 'https://$2.miraheze.org/wiki/$1',
+];
+
+// 其余三家 wiki 农场的多级前缀（与 fandom、mh 同一套机制）。
+$wgIWDPrefixes[] = [
+	'interwiki' => 'wt',
+	'url'       => 'https://$2.wikitide.org/wiki/$1',
+];
+
+$wgIWDPrefixes[] = [
+	'interwiki' => 'wgg',
+	'url'       => 'https://$2.wiki.gg/wiki/$1',
+	'urlInt'    => 'https://$2.wiki.gg/$3/wiki/$1',
+];
+
+$wgIWDPrefixes[] = [
+	'interwiki' => 'woasis',
+	'url'       => 'https://$2.wikioasis.org/wiki/$1',
+];
+
 
 /* ------------------------------------------------------------------
  * 九、消息文案（版权协议文本的本地覆盖）
@@ -157,8 +255,41 @@ wfLoadExtension( 'lfcwikiMessages', "$lfcwikiExtensionsPath/lfcwikiMessages/exte
 
 wfLoadExtension( 'Elastica', "$lfcwikiExtensionsPath/Elastica/extension.json" );
 wfLoadExtension( 'CirrusSearch', "$lfcwikiExtensionsPath/CirrusSearch/extension.json" );
+// ── 搜索：CirrusSearch（OpenSearch 3.x，本机 Docker） ──
+// 扩展本体在 LoadExtensions.php 末尾加载，顺序 Elastica → CirrusSearch → AdvancedSearch。
+// 这一行只负责把搜索请求从核心 SQL 后端切走，必须写在扩展加载之后。
+// 搜索引擎只监听 127.0.0.1:9200，不对外开放。
+// 必须用 $wgCirrusSearchClusters 且 host / port 分开写：
+// $wgCirrusSearchServers 一旦存在就切到 easy mode，字符串条目会被当成纯 host，
+// 端口再默认补 9200，于是 127.0.0.1:9200:9200 变成 Malformed URL。
+$wgSearchType           = 'CirrusSearch';
+$wgCirrusSearchClusters = [
+	'default' => [
+		[ 'host' => '127.0.0.1', 'port' => 9200 ],
+	],
+];
+
+// 中文分词：CirrusSearch 的 chinese 分支要求 analysis-stconvert + analysis-smartcn
+// 双插件同时在场（AnalysisConfigBuilder::searchLanguageAnalyzersFromPlugins），
+// 而 OpenSearch 官方仓库没有 stconvert，中文因此退回 standard 分词器、一字一 token。
+// 这里直接覆盖 text / text_search 两个 analyzer，用 smartcn_tokenizer 分词，
+// 只放弃繁简转换（t2s）。
+$wgHooks['CirrusSearchAnalysisConfig'][] = static function ( array &$config ) {
+	$zh = [
+		'type'      => 'custom',
+		'tokenizer' => 'smartcn_tokenizer',
+		'filter'    => [ 'lowercase' ],
+	];
+	$config['analyzer']['text']        = $zh;
+	$config['analyzer']['text_search'] = $zh;
+};
+
 wfLoadExtension( 'AdvancedSearch', "$lfcwikiExtensionsPath/AdvancedSearch/extension.json" );
 wfLoadExtension( 'MediaSearch', "$lfcwikiExtensionsPath/MediaSearch/extension.json" ); // Special:MediaSearch，按类型/尺寸/许可筛媒体；依赖 CirrusSearch
 wfLoadExtension( 'SearchDigest', "$lfcwikiExtensionsPath/SearchDigest/extension.json" );      // Special:SearchDigest，统计零结果搜索词
+// SearchDigest：记录零结果搜索词（Special:SearchDigest）。
+// 默认要累计 10 次才入库，测试期改成 1，方便装完立刻看到数据。
+$wgSearchDigestMinimumMisses = 1;
+
 
 unset( $lfcwikiExtensionsPath );
