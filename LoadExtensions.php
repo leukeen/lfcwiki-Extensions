@@ -171,6 +171,16 @@ wfLoadExtension( 'DiscussionTools', "$lfcwikiExtensionsPath/DiscussionTools/exte
 wfLoadExtension( 'Echo', "$lfcwikiExtensionsPath/Echo/extension.json" );                      // 通知中心（Citizen 铃铛）
 wfLoadExtension( 'Gadgets', "$lfcwikiExtensionsPath/Gadgets/extension.json" );                // 小工具框架
 wfLoadExtension( 'LoginNotify', "$lfcwikiExtensionsPath/LoginNotify/extension.json" );        // 异地登录提醒，依赖 Echo，必须排在其后
+wfLoadExtension( 'MatomoAnalytics', "$lfcwikiExtensionsPath/MatomoAnalytics/extension.json" ); // Matomo 统计：埋点注入 + Special:Analytics 面板（Miraheze 版）
+
+// MatomoAnalytics 配置（埋点由扩展在 SkinAfterBottomScripts 注入，页面里不另写 <script>）
+// ⚠ ServerURL 硬编码了测试域名，上线时要改（见站点仓库 上线切换清单 主题文档）
+// 令牌不在仓库里：与站点密钥同处 lfcwiki-Settings/SecretKeys.php
+// viewanalytics 权限在站点仓库 LocalSettings.php 的「用户组和权限信息」区
+$wgMatomoAnalyticsServerURL = 'https://test.wiki.leukeen.com/matomo/';
+$wgMatomoAnalyticsSiteID    = 1;
+$wgMatomoAnalyticsUseDB     = false;  // 单站部署，不用它按 wiki 分站点的表
+
 wfLoadExtension( 'ReadingLists', "$lfcwikiExtensionsPath/ReadingLists/extension.json" );      // 跨设备阅读清单
 wfLoadExtension( 'Thanks', "$lfcwikiExtensionsPath/Thanks/extension.json" );                  // 感谢按钮，依赖 Echo
 wfLoadExtension( 'UserProfileV2', "$lfcwikiExtensionsPath/UserProfileV2/extension.json" ); // 用户主页（头像、简介、全局编辑数），替代 SocialProfile

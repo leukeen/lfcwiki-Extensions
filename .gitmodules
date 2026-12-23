@@ -322,3 +322,7 @@
 	path = lfcwikiMessages
 	url = https://github.com/leukeen/mediawiki-extensions-lfcwikiMessages.git
 	branch = REL1_47
+[submodule "MatomoAnalytics"]
+	path = MatomoAnalytics
+	url = https://github.com/miraheze/MatomoAnalytics.git
+	branch = main
