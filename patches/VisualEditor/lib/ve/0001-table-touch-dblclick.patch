@@ -1,0 +1,374 @@
+diff --git a/src/ce/nodes/ve.ce.TableNode.js b/src/ce/nodes/ve.ce.TableNode.js
+index 77d14e1..7f8ec47 100644
+--- a/src/ce/nodes/ve.ce.TableNode.js
++++ b/src/ce/nodes/ve.ce.TableNode.js
+@@ -92,6 +92,29 @@ ve.ce.TableNode.prototype.onSetup = function () {
+ 	} );
+ 	this.onTableMouseUpHandler = this.onTableMouseUp.bind( this );
+ 	this.onTableMouseMoveHandler = this.onTableMouseMove.bind( this );
++	// lfcwiki: 必须常驻一个 non-passive 的 touchmove。浏览器是在 touchstart
++	// 那一刻按当时的监听器快照决定这次触摸能不能直接交给合成器滚动的，
++	// 事到临头再 addEventListener 已经晚了（滚动已经在合成器上跑起来）。
++	// 常驻之后表格区域的滚动由主线程参与判定，长按时才有机会拦下来。
++	this.touchBlocking = false;
++	this.touchMoveBlocker = ( ev ) => {
++		if ( this.touchBlocking && ev.cancelable ) {
++			ev.preventDefault();
++		}
++	};
++	this.$element[ 0 ].addEventListener( 'touchmove', this.touchMoveBlocker, { passive: false } );
++	// lfcwiki: 宽表格横向滚动时选框要跟着走。overlay 的位置是 JS 算出来的，
++	// 上游只在 window 滚动时重算；宽表格是在内部容器里横滚的，所以用 capture
++	// 监听所有元素的 scroll，按帧重算一次。
++	this.onAnyScroll = () => {
++		if ( this.active && !this.scrollFrame ) {
++			this.scrollFrame = window.requestAnimationFrame( () => {
++				this.scrollFrame = null;
++				this.updateOverlay();
++			} );
++		}
++	};
++	document.addEventListener( 'scroll', this.onAnyScroll, true );
+ 	// Select and position events both fire updateOverlay, so debounce. Also makes
+ 	// sure that this.selectedRectangle is up to date before redrawing.
+ 	this.updateOverlayDebounced = ve.debounce( this.updateOverlay.bind( this ) );
+@@ -214,6 +237,11 @@ ve.ce.TableNode.prototype.onTableMouseDown = function ( e ) {
+ 	this.surface.getModel().setSelection( newSelection );
+ 	// Ensure surface is active as native 'focus' event won't be fired
+ 	this.surface.activate();
++	// lfcwiki: 触屏上选中只是选中，不该带走软键盘。用 showAsActivated 形式收回，
++	// 选择框与行列按钮仍按激活态上色，键盘由内部的 removeRangesAndBlur 收掉。
++	if ( ve.ce.TableNode.isCoarsePointer() ) {
++		this.surface.deactivate( true );
++	}
+ 
+ 	// Right-click on a cell which isn't being edited
+ 	if ( e.which === OO.ui.MouseButtons.RIGHT && !this.getActiveCellNode() ) {
+@@ -243,13 +271,283 @@ ve.ce.TableNode.prototype.onTableMouseDown = function ( e ) {
+ 		setTimeout( () => {
+ 			this.onTableDblClick( e );
+ 		} );
+-	} else {
++	} else if ( e.type === 'touchstart' ) {
++		// lfcwiki: 触屏按下先不进入拖选——手指移动应该留给页面滚动。
++		// 只有长按之后，移动才被解释成扩展选区。
++		this.queueTouchSelect( e );
++	} else if ( !ve.ce.TableNode.isCoarsePointer() ) {
+ 		this.surface.$document.on( {
+ 			'mouseup touchend': this.onTableMouseUpHandler,
+ 			'mousemove touchmove': this.onTableMouseMoveHandler
+ 		} );
+ 	}
+-	e.preventDefault();
++	if ( e.type !== 'touchstart' ) {
++		// lfcwiki: 触屏上不能拦默认行为，否则宽表格滚不动
++		e.preventDefault();
++	}
++
++	// lfcwiki: 触屏双击进编辑。放行默认行为后浏览器不保证合成 dblclick，
++	// 因此自行识别相邻两次落在同一单元格上的 touchstart。
++	if ( e.type === 'touchstart' ) {
++		const touch = e.originalEvent.changedTouches[ 0 ];
++		const lastTouch = this.lastTouchStart;
++		if (
++			lastTouch && lastTouch.cell === cellNode &&
++			e.timeStamp - lastTouch.time < 350 &&
++			Math.abs( touch.clientX - lastTouch.x ) < 30 &&
++			Math.abs( touch.clientY - lastTouch.y ) < 30
++		) {
++			this.lastTouchStart = null;
++			this.cancelTouchSelect();
++			this.enterCellEditingFromTouch( cellNode, touch );
++			return;
++		}
++		this.lastTouchStart = { cell: cellNode, time: e.timeStamp, x: touch.clientX, y: touch.clientY };
++	}
++};
++
++/**
++ * Whether the primary pointer is coarse (touch). Cached for the page load (lfcwiki).
++ *
++ * @return {boolean}
++ */
++ve.ce.TableNode.isCoarsePointer = function () {
++	if ( ve.ce.TableNode.coarsePointer === undefined ) {
++		ve.ce.TableNode.coarsePointer = window.matchMedia( '(pointer: coarse)' ).matches;
++	}
++	return ve.ce.TableNode.coarsePointer;
++};
++
++/**
++ * Hold off touch selection until a long press, so dragging scrolls instead (lfcwiki).
++ *
++ * @param {jQuery.Event} e Touch start event
++ */
++ve.ce.TableNode.prototype.queueTouchSelect = function ( e ) {
++	const touch = e.originalEvent.changedTouches[ 0 ];
++	this.cancelTouchSelect();
++	this.touchStartPoint = { x: touch.clientX, y: touch.clientY };
++	this.touchSelectTimer = setTimeout( () => {
++		this.touchSelectTimer = null;
++		// lfcwiki: 长按已生效，先撤掉「移动超过 10px 就取消」的判定，否则紧接着的
++		// 这次拖动会立刻把自己取消掉，滚动拦截也就跟着失效。
++		this.surface.$document.off( 'touchmove.ve-ce-tableSelect' );
++		// 从这里开始手指移动解释为扩展选区，页面不许跟着滚。
++		this.touchBlocking = true;
++		this.touchUpHandler = () => {
++			this.cancelTouchSelect();
++			this.onTableMouseUp();
++		};
++		this.surface.$document.on( {
++			'mouseup touchend': this.touchUpHandler,
++			'mousemove touchmove': this.onTableMouseMoveHandler
++		} );
++	}, 400 );
++	this.surface.$document.on( 'touchmove.ve-ce-tableSelect', ( ev ) => {
++		const moved = ev.originalEvent.touches && ev.originalEvent.touches[ 0 ];
++		if (
++			moved &&
++			(
++				Math.abs( moved.clientX - this.touchStartPoint.x ) > 10 ||
++				Math.abs( moved.clientY - this.touchStartPoint.y ) > 10
++			)
++		) {
++			this.cancelTouchSelect();
++		}
++	} );
++	this.surface.$document.on(
++		'touchend.ve-ce-tableSelect touchcancel.ve-ce-tableSelect',
++		() => this.cancelTouchSelect()
++	);
++};
++
++/**
++ * Drop a pending long press and release the scroll block (lfcwiki).
++ */
++ve.ce.TableNode.prototype.cancelTouchSelect = function () {
++	if ( this.touchSelectTimer ) {
++		clearTimeout( this.touchSelectTimer );
++		this.touchSelectTimer = null;
++	}
++	this.touchBlocking = false;
++	if ( this.touchUpHandler ) {
++		this.surface.$document.off( 'mouseup touchend', this.touchUpHandler );
++		this.touchUpHandler = null;
++	}
++	this.surface.$document.off( 'mousemove touchmove', this.onTableMouseMoveHandler );
++	this.surface.$document.off( '.ve-ce-tableSelect' );
++};
++
++/**
++ * Enter cell editing from a touch double tap (lfcwiki).
++ *
++ * @param {ve.ce.TableCellNode} cellNode Cell that was tapped
++ * @param {Touch} touch Touch point, used to place the cursor
++ */
++ve.ce.TableNode.prototype.enterCellEditingFromTouch = function ( cellNode, touch ) {
++	if ( !( this.surface.getModel().getSelection() instanceof ve.dm.TableSelection ) ) {
++		return;
++	}
++	// 选择阶段 surface 被主动收回过，进编辑之前先恢复
++	this.surface.activate( true );
++	this.setEditing( true, true );
++	const offset = this.surface.getOffsetFromEventCoords( touch );
++	if ( offset !== -1 ) {
++		this.surface.getModel().setLinearSelection( new ve.Range( offset ) );
++	} else {
++		this.setEditing( true );
++	}
++	// 软键盘要由用户手势同步触发，先聚焦单元格
++	cellNode.$element[ 0 ].focus();
++};
++
++/**
++ * Keep the overlay and the boxes it hosts inside the table's visible box (lfcwiki).
++ *
++ * The overlay hangs off the surface blockers, not off the container that
++ * scrolls the table, so that container's overflow never clips it: on wide
++ * tables the selection box paints past the table border and widens the
++ * document's scrollable area. clip-path cannot fix that (it only clips
++ * painting, the box keeps its size and the page keeps its horizontal
++ * scrollbar), so the geometry itself is clamped here.
++ *
++ * The selection box and its anchor are intersected with the table's border
++ * box; the column handle is clamped horizontally only; the row handle gets its
++ * origin moved from the overlay's left edge to the table's left edge. The
++ * overlay is narrowed on its trailing side as well, because it is as wide as
++ * the content of the first section. Clamping is applied to the boxes and not to
++ * the overlay itself: the row and column handles sit just outside the table
++ * border (the row handle slightly left of the first cell, the column handle
++ * above the table), so clipping the overlay would remove them.
++ *
++ * Running this on every frame is safe: updateOverlay() rewrites the original
++ * geometry first, then this intersects it, which is idempotent once a box is
++ * already inside.
++ */
++ve.ce.TableNode.prototype.clipOverlayToContainer = function () {
++	if ( !this.$overlay || !this.$overlay[ 0 ].parentNode ) {
++		return;
++	}
++	const tableRect = this.$element[ 0 ].getBoundingClientRect();
++	if ( !tableRect.width ) {
++		return;
++	}
++	const overlayRect = this.$overlay[ 0 ].getBoundingClientRect();
++
++	this.resizeBoxToTable( this.$selectionBox, tableRect, overlayRect );
++	this.resizeBoxToTable( this.$selectionBoxAnchor, tableRect, overlayRect );
++
++	// 列选择条：updateOverlay() 只把它按视口宽度收敛，表格比视口窄时它就
++	// 会伸到表格右边之外。它只有 left/width 两个坐标，纵向位置由样式决定，
++	// 所以只夹横向。
++	if ( this.colContext ) {
++		this.resizeBoxHorizontallyToTable( this.colContext.icon.$element, tableRect, overlayRect );
++	}
++
++	// 行手柄：浮层左边界等于首个 section 的左边界，表格内部横向滚动时它会跟着
++	// 内容移动，挂在浮层上的手柄就被带着跑。手柄是相对浮层定位的，自身样式已经
++	// 带了「厚度 + 间距」的外缩（见 ve.ui.TableLineContext.less），所以这里把它
++	// 的基准从浮层左边界换成表格左边界，外缩原样加回去，缝不会变。
++	// 外缩只读一次样式表里的值并缓存，避免把自己的内联值当成基准。
++	if ( this.rowContext ) {
++		const $rowIcon = this.rowContext.icon.$element;
++		if ( this.rowHandleOffset === undefined ) {
++			this.rowHandleOffset = parseFloat( window.getComputedStyle( $rowIcon[ 0 ] ).left ) || 0;
++		}
++		$rowIcon.css(
++			'left',
++			Math.round( tableRect.left - overlayRect.left + this.rowHandleOffset )
++		);
++	}
++
++	// 浮层自己也是按表格内容宽度铺开的（updateOverlay() 里 width 取的是首个
++	// section 的宽度），这个盒子和它的子元素一样会撑宽文档的滚动区。只夹右边、
++	// 不设 overflow：子元素已经各自夹好，手柄都还在盒子里。
++	const rtl = window.getComputedStyle( this.$element[ 0 ] ).direction === 'rtl';
++	this.$overlay.css( 'width', Math.max( 0, rtl ?
++		overlayRect.right - tableRect.left :
++		tableRect.right - overlayRect.left ) );
++};
++
++/**
++ * Intersect a box element's geometry with the table's border box (lfcwiki).
++ *
++ * The element is absolutely positioned inside the overlay, so the result is
++ * converted back into overlay coordinates.
++ *
++ * @param {jQuery|null} $box
++ * @param {Object} tableRect Table border box, in viewport coordinates
++ * @param {Object} overlayRect Overlay border box, in viewport coordinates
++ */
++ve.ce.TableNode.prototype.resizeBoxToTable = function ( $box, tableRect, overlayRect ) {
++	if ( !$box || !$box[ 0 ] ) {
++		return;
++	}
++	const boxRect = $box[ 0 ].getBoundingClientRect();
++	if ( !boxRect.width && !boxRect.height ) {
++		return;
++	}
++	const left = Math.max( boxRect.left, tableRect.left );
++	const right = Math.min( boxRect.right, tableRect.right );
++	const top = Math.max( boxRect.top, tableRect.top );
++	const bottom = Math.min( boxRect.bottom, tableRect.bottom );
++	if ( right <= left || bottom <= top ) {
++		// Fully outside the table: leave the original geometry alone, the cell
++		// is scrolled away and simply is not visible.
++		return;
++	}
++	$box.css( {
++		left: left - overlayRect.left,
++		top: top - overlayRect.top,
++		width: right - left,
++		height: bottom - top
++	} );
++};
++
++/**
++ * Intersect a box element's horizontal geometry with the table's border box (lfcwiki).
++ *
++ * For boxes whose vertical geometry is owned by their own stylesheet (the column
++ * line context), only left and width are written.
++ *
++ * @param {jQuery|null} $box
++ * @param {Object} tableRect Table border box, in viewport coordinates
++ * @param {Object} overlayRect Overlay border box, in viewport coordinates
++ */
++ve.ce.TableNode.prototype.resizeBoxHorizontallyToTable = function ( $box, tableRect, overlayRect ) {
++	if ( !$box || !$box[ 0 ] ) {
++		return;
++	}
++	const boxRect = $box[ 0 ].getBoundingClientRect();
++	if ( !boxRect.width ) {
++		return;
++	}
++	const left = Math.max( boxRect.left, tableRect.left );
++	const right = Math.min( boxRect.right, tableRect.right );
++	if ( right - left < 1 ) {
++		return;
++	}
++	$box.css( {
++		left: left - overlayRect.left,
++		width: right - left
++	} );
++};
++
++/**
++ * @inheritdoc
++ */
++ve.ce.TableNode.prototype.destroy = function () {
++	document.removeEventListener( 'scroll', this.onAnyScroll, true );
++	if ( this.scrollFrame ) {
++		window.cancelAnimationFrame( this.scrollFrame );
++		this.scrollFrame = null;
++	}
++	this.cancelTouchSelect();
++	if ( this.touchMoveBlocker ) {
++		document.removeEventListener( 'touchmove', this.touchMoveBlocker, { passive: false } );
++		this.touchMoveBlocker = null;
++	}
++	ve.ce.TableNode.super.prototype.destroy.call( this );
+ };
+ 
+ /**
+@@ -587,6 +885,10 @@ ve.ce.TableNode.prototype.updateOverlay = function ( fromScroll ) {
+ 		// Classes
+ 		this.$selectionBox.toggleClass( 've-ce-tableNodeOverlay-selection-box-notEditable', !selection.isEditable( documentModel ) );
+ 	}
++
++	// lfcwiki: 浮层挂在 surface 的 blockers 上，不在表格的裁剪容器里，
++	// 所以容器的 overflow 裁不到它。坐标算完后在这里按真实几何夹取。
++	this.clipOverlayToContainer();
+ };
+ 
+ /**
+diff --git a/src/ce/styles/nodes/ve.ce.TableNode.less b/src/ce/styles/nodes/ve.ce.TableNode.less
+index e26082a..fdc6ba8 100644
+--- a/src/ce/styles/nodes/ve.ce.TableNode.less
++++ b/src/ce/styles/nodes/ve.ce.TableNode.less
+@@ -8,6 +8,26 @@
+ 	border-spacing: 0;
+ 	border-collapse: collapse;
+ 	cursor: default;
++	// lfcwiki: 触屏上禁掉双击缩放，否则双击会被当成放大
++	touch-action: manipulation;
++}
++
++// lfcwiki: 只在触屏上禁选词。单元格里有文字时，长按会先触发浏览器原生选词
++// （iOS 还有放大镜和菜单），那一下会抢在 400ms 长按之前把多选打断。
++// 桌面不套这层，鼠标选区保持上游原样。
++@media ( pointer: coarse ) {
++	.ve-ce-tableNode {
++		-webkit-touch-callout: none;
++		-webkit-user-select: none;
++		user-select: none;
++
++		// 进入编辑态要把选字能力还回来
++		&-editing,
++		.ve-ce-tableCellNode-editing {
++			-webkit-user-select: text;
++			user-select: text;
++		}
++	}
+ }
+ 
+ .ve-ce-tableCaptionNode {
