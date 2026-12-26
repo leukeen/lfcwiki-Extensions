@@ -1,6 +1,17 @@
-# VisualEditor 表格触屏补丁
+# VisualEditor 内层 `lib/ve` 本站补丁
 
-## 为什么打
+本站对 VisualEditor 内层内核仓 `lib/ve` 的定制，按编号存为补丁，由 `scripts/apply-patches.sh` 幂等重放：
+
+| 补丁 | 范围 |
+| --- | --- |
+| `0001-table-touch-dblclick.patch` | 表格触屏：点选不弹键盘、长按拖选、双击进格、宽表格横滚浮层收敛 |
+| `0002-context-narrow-card.patch` | 上下文卡片窄屏：≤639.98px 视口居中、按钮不被裁、纵滚不漂、锚点三角交回上游自动显隐 |
+
+---
+
+## 0001 表格触屏
+
+### 为什么打
 
 本站（晽方手册 Wiki / wiki.leukeen.com）**没有装 MobileFrontend**。而 `OO.ui.isMobile()` 的实现是：
 
@@ -13,7 +24,7 @@ isMobile = !!mw.config.get( 'wgMFMode' );
 
 结果是桌面 VE 的表格语义在触屏上直接坏掉：点一下就弹软键盘、双击被当成缩放、手指按在表格上拖不动。
 
-## 触屏上的交互约定
+### 触屏上的交互约定
 
 按手机上表格类应用的通行做法（Google Sheets、Numbers 手机版都是这一套）分层：
 
@@ -26,7 +37,7 @@ isMobile = !!mw.config.get( 'wgMFMode' );
 
 理由：手机上「点一下」的意图太杂，看、定位、选中都是同一下；而宽表格最常做的事是滚动。多格选择是低频操作，值得换一个更明确的手势，而不是让它霸占最自然的拖动。
 
-## 改了什么
+### 改了什么
 
 只动 `lib/ve` 两个文件，不碰站点 CSS、不碰皮肤。
 
@@ -195,17 +206,17 @@ this.clipOverlayToContainer();
 
 `touchstart.ve-ce-tableNode` 只在表格**已激活**后才绑定（上游注释：避免滚动时误聚焦表格）。所以第一次点表格时 `onTableMouseDown` 只在合成的 `mousedown` 上跑一次——这也是第 1 条把收回动作放在 `mousedown` 路径而不是 `touchstart` 路径的原因。
 
-## 为什么不改成「单击即编辑」
+### 为什么不改成「单击即编辑」
 
 这是 MobileFrontend 的做法（`OO.ui.isMobile()` 分支会 `setTimeout` 直接调 `onTableDblClick`），本站照抄会丢：多格选择、宽表格滚动、以及“点一下不等于要打字”的容错。
 
 MF 能这么干，是因为它有表格边框那三个按钮（`ve.ui.TableLineContext` 的 table 组）当显式入口，随时切回选择模式。本站没装 MF，没有这套兜底。
 
-## 为什么不覆盖 OO.ui.isMobile
+### 为什么不覆盖 OO.ui.isMobile
 
 它回答的是「这个页面是不是被 MobileFrontend 接管了」，不是「这台设备有没有触屏」。覆盖它会波及 OOUI 全部组件（`oojs-ui-core.js` 里还有模块级缓存），副作用不可控。
 
-## 桌面为什么不受影响
+### 桌面为什么不受影响
 
 | 入口 | 条件 | 桌面 |
 | --- | --- | --- |
@@ -216,6 +227,51 @@ MF 能这么干，是因为它有表格边框那三个按钮（`ve.ui.TableLineC
 | 禁选词 | 样式，桌面也会生效 | 桌面靠 mousedown 拖选，不依赖原生选词，无影响 |
 
 桌面 VE 的单击选中、双击编辑、拖选全部按原路径走。
+
+## 0002 上下文卡片窄屏
+
+### 为什么打
+
+窄屏（≤639.98px）点选表格 / 模板 / 段落后，桌面上下文卡片（`ve.ui.DesktopContext` / OOUI `PopupWidget`）有三类问题：
+
+1. 卡片整体偏右，右侧动作按钮（「删除」「属性」等）被视口边缘裁掉，左边反而空一块；
+2. 上下滚动时卡片水平位置漂移，锚点容器被带着往左滑、逐步移出屏幕；
+3. 锚点三角（朝上小箭头）显隐不正常：窄屏整个消失，或贴底浮层时该藏的还露着。
+
+宽屏（桌面 / 平板）上游行为保持原样，不允许回归。
+
+### 根因
+
+**偏右：clamp 以带皮肤边距的 surface 为边界，把居中卡片误判左出界。**
+PopupWidget 的边缘收敛（clamp）用 `$container`（surface view `.ve-ce-surface`）作边界。这个容器左右带 Citizen 皮肤边距、比视口窄。卡片在视口居中后，落入表面左边距的那段被 clamp 误判为「左出界」，于是把卡片往右推。
+
+**纵滚漂移：定位只能调锚点容器，不能读浮层实测位置反推。**
+锚点容器是 0 宽定位元素（PopupWidget 的 `$floatableContainer`，与 `this.$element` 同一元素），浮层位置由 OOUI 按它的几何计算。读浮层实测位置反推容器坐标，会和 OOUI 的滚动重算形成开环，纵滚时逐次累积漂移。所以只改容器坐标，不碰浮层内联 `left`。
+
+**首次显示不居中：宽度刚定型，需主动重算一次。**
+首次弹出时卡片宽度才刚算出来，不主动触发定位会停在之前宽度的旧位置，要等下一次滚动 / 缩放顺带触发才归位。
+
+### 改了什么
+
+只动 `lib/ve` 三个文件，不碰站点 CSS、不碰皮肤。
+
+**`src/ui/contexts/ve.ui.DesktopContext.js`**
+
+- 构造 PopupWidget 时按窄屏判定定型 `containerPadding`：窄屏给一个极远阈值（`-10000`）把 clamp 推挤阈值放到边界外，等于禁用 clamp 的二次推挤；同时记下上游默认值供宽屏恢复。必须在构造时定型——`computePosition` 中途就先读到默认 padding，末尾再覆盖时序太晚。
+- `updateDimensions` 窄屏段：去掉上游表格分支可能刚加上的 `embedded` 样式，`setAlignment('center')`，`position.x` 喂视口中线。
+- `setPopupSizeAndPosition` 末尾：窄屏把锚点容器 `left` 钉到视口中线（视口中线减去 `offsetParent` 的 left 换算成容器相对坐标），再主动 `popup.position()` 重算；宽屏恢复默认 `containerPadding`，避免跨断点缩放被窄屏设置误伤。完整定位与滚动重算两条路径都套这段。
+
+**`src/ui/styles/ve.ui.DesktopContext.less`**：窄屏卡片 `max-width: calc(100vw - 20px)`，留左右边距，避免右侧按钮被裁。
+
+**`src/ui/styles/contextitems/ve.ui.LinearContextItem.less`**：窄屏标题 `min-width:0` + 省略号收缩让位，动作按钮 `flex-shrink:0` 不被挤压。
+
+### 锚点三角
+
+交回上游 `!floating && !embeddable` 自动显隐，窄屏不主动调 `toggleAnchor`：强制关会让贴节点下方的箭头也消失，强制开会让贴底浮层该藏的三角露着。
+
+### 桌面为什么不受影响
+
+窄屏判定是 `innerWidth <= 639.98`，宽屏不进窄屏分支：`containerPadding` 恢复上游默认 10，锚定节点、clamp 收敛、锚点三角全部按上游原路径走。
 
 ## 升级后怎么重贴
 
@@ -230,6 +286,8 @@ bash scripts/apply-patches.sh --check         # 只检查：0=全已应用
 
 ## 已知限制
 
+**0001 表格触屏：**
+
 - 长按阈值 400ms、位移阈值 10px、双击阈值 350ms / 30px，都写死不可配
 - 浮层收敛只处理「表格自身是横向滚动容器」这一形态（Citizen 的 `table{ max-width:max-content; overflow-x:auto }` 就是这种）；若宽表格是靠某个外层容器横滚的，仍然走上游行为
 - 收敛是几何夹取而非裁剪：滚出表格可见区的单元格，其选框会贴住表格边界不动，不再跟着内容走，要看全需横向滚动
@@ -237,3 +295,8 @@ bash scripts/apply-patches.sh --check         # 只检查：0=全已应用
 - 放行 `touchstart` 之后，单击时浏览器仍可能先聚焦一次再被 `deactivate` 收掉，个别机型上键盘可能闪一下
 - `pointer: coarse` 在「带触摸屏但主指针是鼠标」的笔记本上为 `false`，那类设备不走触屏分支
 - 若某设备双击仍不可用，退路是「保留单击进编辑 + 补 `nodeContext` 边框按钮」，而不是牺牲滚动与多选
+
+**0002 上下文卡片：**
+
+- 窄屏卡片整体视口居中，三角在卡片中点朝上，不跟随选中节点的左右位置；要跟随需另调 anchorOffset
+- 窄屏阈值 639.98px 写死，跨断点恢复由末尾段按当前 `innerWidth` 重判

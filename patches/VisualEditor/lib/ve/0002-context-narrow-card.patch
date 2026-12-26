@@ -1,0 +1,124 @@
+diff --git a/src/ui/contexts/ve.ui.DesktopContext.js b/src/ui/contexts/ve.ui.DesktopContext.js
+index d507f91..b819ec6 100644
+--- a/src/ui/contexts/ve.ui.DesktopContext.js
++++ b/src/ui/contexts/ve.ui.DesktopContext.js
+@@ -16,17 +16,28 @@
+  * @param {jQuery} [config.$popupContainer] Clipping container for context popup
+  * @param {number} [config.popupPadding=10] Padding between popup and $popupContainer, can be negative
+  */
++// lfcwiki: 把 clamp 边缘收敛的阈值放到极远，等价禁用 OOUI 对浮层位置的二次推挤。
++// 该值会被 OOUI 参与加减，不能用 Infinity；取一个足够大的负数即可。
++const LFC_DISABLE_CLAMP_PADDING = -10000;
++
+ ve.ui.DesktopContext = function VeUiDesktopContext( surface, config = {} ) {
+ 	// Parent constructor
+ 	ve.ui.DesktopContext.super.apply( this, arguments );
+ 
+ 	// Properties
++	// lfcwiki: 窄屏（手机竖屏，对齐 Citizen mobile 上界 639.98px）在构造时就定型 clamp 内边距。
++	// 必须在构造时传入：computePosition 在中途就先读到默认 padding，定位方法末尾再覆盖时序太晚。
++	// 这里的 lfcNarrow 只决定首次定型；后续跨断点的 padding 恢复由 setPopupSizeAndPosition 末尾段
++	// 每次按当前 innerWidth 重新判定负责。锚点三角保持上游默认开启，不在此传参。
++	const lfcNarrow = this.getElementWindow().innerWidth <= 639.98;
+ 	this.popup = new OO.ui.PopupWidget( {
+ 		hideWhenOutOfView: false,
+ 		autoFlip: false,
+ 		$container: config.$popupContainer || this.surface.getView().$element,
+-		containerPadding: config.popupPadding
++		containerPadding: lfcNarrow ? LFC_DISABLE_CLAMP_PADDING : config.popupPadding
+ 	} );
++	// lfcwiki: 记录上游默认的 clamp 内边距，供窄屏分支覆盖后在宽屏恢复
++	this.defaultContainerPadding = this.popup.containerPadding;
+ 	this.position = null;
+ 	this.embeddable = null;
+ 	this.boundingRect = null;
+@@ -278,6 +289,19 @@ ve.ui.DesktopContext.prototype.updateDimensions = function () {
+ 		this.popup.setAlignment( 'center' );
+ 	}
+ 
++	// lfcwiki: 窄屏（手机竖屏，对齐 Citizen mobile 上界 639.98px）下，桌面浮层对齐视口中线，
++	// 不再锚定节点中心，避免卡片偏到一侧贴边；桌面/平板宽屏保持上游原样。
++	const viewport = this.surface.getViewportDimensions();
++	if ( this.$window[ 0 ].innerWidth <= 639.98 && viewport && position ) {
++		// 窄屏不嵌入内容流：上游表格分支可能刚按其 embeddable 判定加过 embedded class，这里必须去掉。
++		embeddable = false;
++		this.$element.removeClass( 've-ui-desktopContext-embedded' );
++		this.popup.setAlignment( 'center' );
++		// 这里的 position.x 只喂上游 floating/非floating 分支的容器 left 中间态；
++		// 窄屏最终水平位置由 setPopupSizeAndPosition 末尾段把锚点容器钉到视口中线覆盖。
++		position.x = viewport.left + viewport.width / 2;
++	}
++
+ 	if ( position ) {
+ 		this.position = position;
+ 	}
+@@ -411,6 +435,32 @@ ve.ui.DesktopContext.prototype.setPopupSizeAndPosition = function ( repositionOn
+ 
+ 		this.popup.scrollElementIntoView( { animate: false } );
+ 	}
++
++	// lfcwiki: 窄屏（手机竖屏，对齐 Citizen mobile 上界 639.98px）下，锚点容器水平钉到视口中线。
++	// OOUI 按中心对齐，卡片中心即锚点容器中心，所以直接按视口中线算容器坐标；
++	// 不读浮层实测位置反推——那会和 OOUI 的滚动重算形成开环，纵滚时逐次累积漂移。
++	// 完整定位（选中/首次显示）与滚动重算（repositionOnly）都套用；宽屏不进入此分支。
++	const viewportWidth = this.$window[ 0 ].innerWidth;
++	if ( viewportWidth <= 639.98 ) {
++		// lfcwiki: 锚点三角沿用上游自动显隐（卡片贴节点下方时显示、贴底浮层时隐藏），这里不强制开关。
++		// lfcwiki: 窄屏禁用 OOUI 边缘收敛（clamp）对浮层位置的二次推挤。默认 clamp 以 surface 内容区
++		// 为边界（该区域左右带 Citizen 边距、窄于视口），会把视口居中的卡片误判为左出界而右推，
++		// 表现为卡片偏右、按钮贴边；卡片水平位置由下面的视口中线定位决定，宽度由 CSS max-width 兜底。
++		this.popup.containerPadding = LFC_DISABLE_CLAMP_PADDING;
++		// 视口绝对水平中线减去 offsetParent 的 left，换算成锚点容器相对其 offsetParent 的坐标。
++		// 本站 offsetParent 是本地浮层 overlay，与 surface 左右重合，故与上游 floating 分支用的
++		// surface.getBoundingClientRect().left 等价；若日后 overlay 与 surface 偏移分叉，需回到这里核对。
++		const $op = this.$element.offsetParent();
++		const opLeft = $op.length ? $op[ 0 ].getBoundingClientRect().left : 0;
++		this.$element.css( 'left', viewportWidth / 2 - opLeft );
++		// lfcwiki: 钉住锚点容器后主动重算一次定位。首次显示时卡片宽度刚定型，
++		// 不主动触发的话 popup 可能停在之前宽度的旧位置，要等下一次滚动/缩放顺带
++		// 重算才归位；这里直接以新的容器几何重算，保证首次定位即居中。
++		this.popup.position();
++	} else {
++		// lfcwiki: 宽屏恢复上游默认 clamp 内边距，避免跨断点缩放后被窄屏设置误伤
++		this.popup.containerPadding = this.defaultContainerPadding;
++	}
+ };
+ 
+ /**
+diff --git a/src/ui/styles/contextitems/ve.ui.LinearContextItem.less b/src/ui/styles/contextitems/ve.ui.LinearContextItem.less
+index 8390321..443dd4f 100644
+--- a/src/ui/styles/contextitems/ve.ui.LinearContextItem.less
++++ b/src/ui/styles/contextitems/ve.ui.LinearContextItem.less
+@@ -90,3 +90,19 @@
+ 	/* Make room for close button, if the first item is empty */
+ 	margin-right: 2.5em;
+ }
++
++// lfcwiki: 窄屏（手机竖屏，对齐核心 mobile 上界 639px）下，桌面浮层卡片的标题收缩省略让位，
++// 动作按钮保持自身宽度不被挤压；桌面宽屏保持上游原样。
++@media ( max-width: 639.98px ) {
++	.ve-ui-desktopContext {
++		.ve-ui-linearContextItem-title {
++			min-width: 0;
++			overflow: hidden;
++			text-overflow: ellipsis;
++		}
++
++		.ve-ui-linearContextItem-actions {
++			flex-shrink: 0;
++		}
++	}
++}
+diff --git a/src/ui/styles/ve.ui.DesktopContext.less b/src/ui/styles/ve.ui.DesktopContext.less
+index da1dfa0..e9871c6 100644
+--- a/src/ui/styles/ve.ui.DesktopContext.less
++++ b/src/ui/styles/ve.ui.DesktopContext.less
+@@ -10,6 +10,8 @@
+ 	&-menu {
+ 		position: absolute;
+ 		width: 400px;
++		// lfcwiki: 窄屏留出左右各 10px 边距（共 20px），避免右侧动作按钮被视口边缘裁掉；桌面宽屏仍保持 400px
++		max-width: calc(100vw - 20px);
+ 
+ 		.oo-ui-toolbar-bar {
+ 			white-space: nowrap;
