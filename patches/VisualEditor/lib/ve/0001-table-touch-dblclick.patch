@@ -1,5 +1,5 @@
 diff --git a/src/ce/nodes/ve.ce.TableNode.js b/src/ce/nodes/ve.ce.TableNode.js
-index 77d14e1..7f8ec47 100644
+index 77d14e1..af3ee9d 100644
 --- a/src/ce/nodes/ve.ce.TableNode.js
 +++ b/src/ce/nodes/ve.ce.TableNode.js
 @@ -92,6 +92,29 @@ ve.ce.TableNode.prototype.onSetup = function () {
@@ -32,34 +32,49 @@ index 77d14e1..7f8ec47 100644
  	// Select and position events both fire updateOverlay, so debounce. Also makes
  	// sure that this.selectedRectangle is up to date before redrawing.
  	this.updateOverlayDebounced = ve.debounce( this.updateOverlay.bind( this ) );
-@@ -214,6 +237,11 @@ ve.ce.TableNode.prototype.onTableMouseDown = function ( e ) {
+@@ -178,7 +201,10 @@ ve.ce.TableNode.prototype.onTableMouseDown = function ( e ) {
+ 			startCell = this.getModel().getMatrix().lookupCell( this.getActiveCellNode().getModel() );
+ 		}
+ 	} else if (
+-		( e.which === OO.ui.MouseButtons.RIGHT || this.surface.isDeactivated() ) &&
++		( e.which === OO.ui.MouseButtons.RIGHT ||
++			// lfcwiki: 触屏 deactivate(true) 会置失焦标志，不能套用上游「失焦点选区
++			// 内部保留选区」的保护，否则多选后点其中一格不会回到单选；粗指针下排除。
++			( !ve.ce.TableNode.isCoarsePointer() && this.surface.isDeactivated() ) ) &&
+ 		selection instanceof ve.dm.TableSelection &&
+ 		selection.containsCell( endCell )
+ 	) {
+@@ -214,6 +240,12 @@ ve.ce.TableNode.prototype.onTableMouseDown = function ( e ) {
  	this.surface.getModel().setSelection( newSelection );
  	// Ensure surface is active as native 'focus' event won't be fired
  	this.surface.activate();
-+	// lfcwiki: 触屏上选中只是选中，不该带走软键盘。用 showAsActivated 形式收回，
-+	// 选择框与行列按钮仍按激活态上色，键盘由内部的 removeRangesAndBlur 收掉。
++	// lfcwiki: 触屏点格若不收键盘会直接拉起软键盘（真机实测）。用 showAsActivated
++	// 形式 deactivate：内部 removeRangesAndBlur 收掉原生选区与焦点，选框与行列按钮
++	// 仍按激活态上亮蓝。代价是 surface 进入失焦态，点别处不再走原生变灰（见 README）。
 +	if ( ve.ce.TableNode.isCoarsePointer() ) {
 +		this.surface.deactivate( true );
 +	}
  
  	// Right-click on a cell which isn't being edited
  	if ( e.which === OO.ui.MouseButtons.RIGHT && !this.getActiveCellNode() ) {
-@@ -243,13 +271,283 @@ ve.ce.TableNode.prototype.onTableMouseDown = function ( e ) {
+@@ -243,13 +275,287 @@ ve.ce.TableNode.prototype.onTableMouseDown = function ( e ) {
  		setTimeout( () => {
  			this.onTableDblClick( e );
  		} );
--	} else {
 +	} else if ( e.type === 'touchstart' ) {
 +		// lfcwiki: 触屏按下先不进入拖选——手指移动应该留给页面滚动。
 +		// 只有长按之后，移动才被解释成扩展选区。
 +		this.queueTouchSelect( e );
-+	} else if ( !ve.ce.TableNode.isCoarsePointer() ) {
- 		this.surface.$document.on( {
- 			'mouseup touchend': this.onTableMouseUpHandler,
- 			'mousemove touchmove': this.onTableMouseMoveHandler
- 		} );
- 	}
--	e.preventDefault();
+ 	} else {
++		// lfcwiki: 鼠标拖选不按 coarse 分流。桌面鼠标是 PC 固有交互，coarse 自页面
++		// 加载起缓存、DevTools 切换模拟不会刷新；若在这里按 coarse 挡绑定，模拟手机
++		// 加载后切回桌面，鼠标 mousemove 不会被挂上，拖选失效。触屏 touchmove 由
++		// queueTouchSelect 的长按队列单独绑定。
++		this.surface.$document.on( {
++			'mouseup': this.onTableMouseUpHandler,
++			'mousemove': this.onTableMouseMoveHandler
++		} );
++	}
 +	if ( e.type !== 'touchstart' ) {
 +		// lfcwiki: 触屏上不能拦默认行为，否则宽表格滚不动
 +		e.preventDefault();
@@ -117,10 +132,11 @@ index 77d14e1..7f8ec47 100644
 +			this.cancelTouchSelect();
 +			this.onTableMouseUp();
 +		};
-+		this.surface.$document.on( {
+ 		this.surface.$document.on( {
+-			'mouseup touchend': this.onTableMouseUpHandler,
 +			'mouseup touchend': this.touchUpHandler,
-+			'mousemove touchmove': this.onTableMouseMoveHandler
-+		} );
+ 			'mousemove touchmove': this.onTableMouseMoveHandler
+ 		} );
 +	}, 400 );
 +	this.surface.$document.on( 'touchmove.ve-ce-tableSelect', ( ev ) => {
 +		const moved = ev.originalEvent.touches && ev.originalEvent.touches[ 0 ];
@@ -147,7 +163,8 @@ index 77d14e1..7f8ec47 100644
 +	if ( this.touchSelectTimer ) {
 +		clearTimeout( this.touchSelectTimer );
 +		this.touchSelectTimer = null;
-+	}
+ 	}
+-	e.preventDefault();
 +	this.touchBlocking = false;
 +	if ( this.touchUpHandler ) {
 +		this.surface.$document.off( 'mouseup touchend', this.touchUpHandler );
@@ -330,7 +347,7 @@ index 77d14e1..7f8ec47 100644
  };
  
  /**
-@@ -587,6 +885,10 @@ ve.ce.TableNode.prototype.updateOverlay = function ( fromScroll ) {
+@@ -587,6 +893,10 @@ ve.ce.TableNode.prototype.updateOverlay = function ( fromScroll ) {
  		// Classes
  		this.$selectionBox.toggleClass( 've-ce-tableNodeOverlay-selection-box-notEditable', !selection.isEditable( documentModel ) );
  	}

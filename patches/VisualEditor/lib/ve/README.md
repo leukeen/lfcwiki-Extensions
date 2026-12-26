@@ -4,7 +4,7 @@
 
 | 补丁 | 范围 |
 | --- | --- |
-| `0001-table-touch-dblclick.patch` | 表格触屏：点选不弹键盘、长按拖选、双击进格、宽表格横滚浮层收敛 |
+| `0001-table-touch-dblclick.patch` | 表格触屏：点选不弹键盘、多选点格回单选、长按拖选、双击进格、宽表格横滚浮层收敛 |
 | `0002-context-narrow-card.patch` | 上下文卡片窄屏：≤639.98px 视口居中、按钮不被裁、纵滚不漂、锚点三角交回上游自动显隐 |
 
 ---
@@ -45,8 +45,9 @@ isMobile = !!mw.config.get( 'wgMFMode' );
 
 ```js
 this.surface.activate();
-// lfcwiki: 触屏上选中只是选中，不该带走软键盘。用 showAsActivated 形式收回，
-// 选择框与行列按钮仍按激活态上色，键盘由内部的 removeRangesAndBlur 收掉。
+// lfcwiki: 触屏点格若不收键盘会直接拉起软键盘（真机实测）。用 showAsActivated
+// 形式 deactivate：内部 removeRangesAndBlur 收掉原生选区与焦点，选框与行列按钮
+// 仍按激活态上亮蓝。代价是 surface 进入失焦态，点别处不再走原生变灰（见已知限制）。
 if ( ve.ce.TableNode.isCoarsePointer() ) {
 	this.surface.deactivate( true );
 }
@@ -61,6 +62,25 @@ if ( ve.ce.TableNode.isCoarsePointer() ) {
 
 > 早先用的是裸的 `removeRangesAndBlur()`，会触发 `onDocumentBlur → deactivate( false, true )`，把表格画成“未聚焦”的灰色，所以第一下选中是灰的、第二下才变蓝。
 
+#### 多选后点其中一格要回到单选 同文件
+
+上游 `onTableMouseDown` 有一条保留选区分支：右键，或 surface 处于失焦态，且点中的格落在当前 `TableSelection` 内 → 保留原选区不重选（防止失焦点一下丢选区）。
+
+触屏选中后失焦标志已置真，`isDeactivated()` 返回 `true`，会误命中这条保护，多选之后点其中一格不回落单选。桌面 surface 处于激活态，不命中，行为正常。修法：该分支条件把 `isDeactivated()` 判定对粗指针排除——
+
+```js
+} else if (
+	( e.which === OO.ui.MouseButtons.RIGHT ||
+		// lfcwiki: 触屏 deactivate(true) 会置失焦标志，不能套用上游「失焦点选区
+		// 内部保留选区」的保护，否则多选后点其中一格不会回到单选；粗指针下排除。
+		( !ve.ce.TableNode.isCoarsePointer() && this.surface.isDeactivated() ) ) &&
+	selection instanceof ve.dm.TableSelection &&
+	selection.containsCell( endCell )
+) {
+```
+
+右键、桌面真失焦、选区外格的行为保持上游原样。
+
 ### 2. 拖选要先长按 同文件
 
 ```js
@@ -68,10 +88,18 @@ if ( ve.ce.TableNode.isCoarsePointer() ) {
 	// 触屏按下先不进入拖选——手指移动应该留给页面滚动。
 	// 只有长按之后，移动才被解释成扩展选区。
 	this.queueTouchSelect( e );
-} else if ( !ve.ce.TableNode.isCoarsePointer() ) {
-	this.surface.$document.on( { 'mousemove touchmove': ... } );
+} else {
+	// 鼠标拖选不按 coarse 分流：coarse 自页面加载起缓存、DevTools 切换模拟不刷新，
+	// 若在这里按 coarse 挡绑定，模拟手机加载后切回桌面，鼠标 mousemove 不会挂上，
+	// 拖选失效。触屏 touchmove 由 queueTouchSelect 的长按队列单独绑定。
+	this.surface.$document.on( {
+		'mouseup': this.onTableMouseUpHandler,
+		'mousemove': this.onTableMouseMoveHandler
+	} );
 }
 ```
+
+鼠标拖选绑定**不按 coarse 分流**：桌面鼠标是 PC 固有交互，而 coarse 判定在页面加载时一次性缓存，DevTools 设备模拟切换不会刷新。早期版本在这里按 coarse 挡绑定，先模拟手机加载（缓存 coarse=true）再切回桌面时，`mousemove` 没被挂上，鼠标只能单选、拖不动多选；直接打开桌面浏览器则正常。现在鼠标事件无条件绑定，触屏的 `touchmove` 仍由 `queueTouchSelect` 长按队列单独挂，互不干扰。
 
 `queueTouchSelect` 起一个 400ms 定时器；期间只要手指移动超过 10px 就取消（判定为滚动）。定时器到点才把 `touchmove` 接到 `onTableMouseMoveHandler` 上，开始扩展选区。
 
@@ -136,22 +164,27 @@ if ( e.type === 'touchstart' ) {
 ```less
 .ve-ce-tableNode {
 	touch-action: manipulation;
-	// 长按用于多选，不能让浏览器原生长按选词/弹菜单把它打断
-	-webkit-touch-callout: none;
-	-webkit-user-select: none;
-	user-select: none;
+}
 
-	&-editing,
-	.ve-ce-tableCellNode-editing {
-		-webkit-user-select: text;
-		user-select: text;
+// 只在触屏上禁选词；桌面不套，鼠标选区保持上游原样
+@media ( pointer: coarse ) {
+	.ve-ce-tableNode {
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+
+		&-editing,
+		.ve-ce-tableCellNode-editing {
+			-webkit-user-select: text;
+			user-select: text;
+		}
 	}
 }
 ```
 
-`touch-action: manipulation` 去掉双击缩放。`user-select: none` 是后补的：单元格里有文字时，长按会先触发浏览器原生的选词（iOS 还会弹放大镜和菜单），那个手势抢在我们的 400ms 定时器前面，长按就被打断了。
+`touch-action: manipulation` 去掉双击缩放，全局生效（桌面双击进编辑，不会触发缩放）。`user-select: none` 只放在 `@media (pointer: coarse)` 里：单元格里有文字时，长按会先触发浏览器原生的选词（iOS 还会弹放大镜和菜单），那个手势抢在我们的 400ms 定时器前面，长按就被打断了；桌面不套这层，鼠标选区保持上游原样。
 
-VE 的 `.ve-ce-surface` 上本来就有 `user-select: none`，但 `contenteditable` 元素默认的 `text` 会盖过继承值，所以表格要显式声明一次。进入编辑态必须还回来（`-editing`），否则单元格里选不了字。
+VE 的 `.ve-ce-surface` 上本来就有 `user-select: none`，但 `contenteditable` 元素默认的 `text` 会盖过继承值，所以触屏表格要显式声明一次。进入编辑态必须还回来（`-editing`），否则单元格里选不了字。
 
 ### 5. 宽表格横滚时选框跟随 `src/ce/nodes/ve.ce.TableNode.js`
 
@@ -221,22 +254,24 @@ MF 能这么干，是因为它有表格边框那三个按钮（`ve.ui.TableLineC
 | 入口 | 条件 | 桌面 |
 | --- | --- | --- |
 | 收回键盘 | `isCoarsePointer()`（`pointer: coarse`） | 鼠标为 `false`，不执行 |
-| 长按拖选 | `e.type === 'touchstart'` | 走 `mousedown`，正常绑定拖选 |
+| 触屏长按分流 | `e.type === 'touchstart'` | 走 `mousedown` 分支挂鼠标事件 |
 | 双击识别 | `e.type === 'touchstart'` | 走浏览器原生 `dblclick` |
 | 拦默认行为 | `e.type !== 'touchstart'` | 照旧拦，与上游一致 |
-| 禁选词 | 样式，桌面也会生效 | 桌面靠 mousedown 拖选，不依赖原生选词，无影响 |
+| 双击缩放（`touch-action`） | 样式全局生效 | 桌面双击进编辑，不触发缩放，无影响 |
+| 长按选词（`user-select` 等） | 仅 `@media (pointer: coarse)` | 桌面不套，鼠标选区保持上游原样 |
 
-桌面 VE 的单击选中、双击编辑、拖选全部按原路径走。
+桌面 VE 的单击选中、双击编辑、拖选全部按原路径走。鼠标拖选事件无条件绑定，不经过 coarse 判定。
 
 ## 0002 上下文卡片窄屏
 
 ### 为什么打
 
-窄屏（≤639.98px）点选表格 / 模板 / 段落后，桌面上下文卡片（`ve.ui.DesktopContext` / OOUI `PopupWidget`）有三类问题：
+窄屏（≤639.98px）点选表格 / 模板 / 段落后，桌面上下文卡片（`ve.ui.DesktopContext` / OOUI `PopupWidget`）有四类问题：
 
 1. 卡片整体偏右，右侧动作按钮（「删除」「属性」等）被视口边缘裁掉，左边反而空一块；
 2. 上下滚动时卡片水平位置漂移，锚点容器被带着往左滑、逐步移出屏幕；
-3. 锚点三角（朝上小箭头）显隐不正常：窄屏整个消失，或贴底浮层时该藏的还露着。
+3. 锚点三角（朝上小箭头）显隐不正常：窄屏整个消失，或贴底浮层时该藏的还露着；
+4. 卡片整卡视口居中后，锚点三角停在卡片正中，对不到偏左 / 偏右的选中节点。
 
 宽屏（桌面 / 平板）上游行为保持原样，不允许回归。
 
@@ -248,6 +283,8 @@ MF 能这么干，是因为它有表格边框那三个按钮（`ve.ui.TableLineC
 
 **首次显示：** 卡片宽度刚定型，需主动 `position()` 重算一次，否则停在旧宽度的旧位置。
 
+**三角不跟随：** 卡片被钉到视口中线后，浮层中心不再等于节点中心；OOUI 默认按浮层中心画三角，于是三角落在卡片正中。OOUI 又把锚点基准和浮层位置绑在同一个锚定容器上，且自绑了容器滚动 / 窗口缩放的重算，手写一次 `left` 会被它复位回写，所以要在定位接口上拦一道，让每次重算都按节点中心对齐。
+
 ### 改了什么
 
 只动 `lib/ve` 三个文件，不碰站点 CSS、不碰皮肤。
@@ -257,6 +294,7 @@ MF 能这么干，是因为它有表格边框那三个按钮（`ve.ui.TableLineC
 - 构造 PopupWidget 时定型 `containerPadding`：窄屏给 `-10000` 禁用 clamp 推挤，记下上游默认值供宽屏恢复（须构造时定型，末尾覆盖时序太晚）。
 - `updateDimensions` 窄屏段：去 `embedded` 样式、`setAlignment('center')`，`position.x` 喂视口中线。
 - `setPopupSizeAndPosition` 末尾：窄屏把锚点容器钉到视口中线并主动 `position()`；宽屏恢复默认 `containerPadding`。
+- 构造时包住本实例的 `computePosition`：每次 OOUI 定位结束后，窄屏由 `adjustNarrowAnchorOffset` 按节点包围框中心重算锚点水平偏移（夹到卡片两侧安全边距内）。覆写的是本实例方法，不影响其他 PopupWidget；OOUI 自绑的滚动 / 缩放重算也会经过这层校正，不会被复位到卡片正中。
 
 **`src/ui/styles/ve.ui.DesktopContext.less`**：窄屏卡片 `max-width: calc(100vw - 20px)`，留左右边距，避免右侧按钮被裁。
 
@@ -264,7 +302,9 @@ MF 能这么干，是因为它有表格边框那三个按钮（`ve.ui.TableLineC
 
 ### 锚点三角
 
-交回上游 `!floating && !embeddable` 自动显隐，窄屏不主动调 `toggleAnchor`：强制关会让贴节点下方的箭头也消失，强制开会让贴底浮层该藏的三角露着。
+**显隐**交回上游 `!floating && !embeddable` 自动判定，窄屏不主动调 `toggleAnchor`：强制关会让贴节点下方的箭头也消失，强制开会让贴底浮层该藏的三角露着。
+
+**水平偏移**是另一套：窄屏卡片居中后由 `adjustNarrowAnchorOffset` 按节点中心校正三角位置，允许三角偏离卡片正中；节点偏到卡片水平范围外时，偏移被夹到两侧安全边距内，三角贴卡片边沿指向节点方向。
 
 ### 桌面为什么不受影响
 
@@ -290,10 +330,13 @@ bash scripts/apply-patches.sh --check         # 只检查：0=全已应用
 - 收敛是几何夹取而非裁剪：滚出表格可见区的单元格，其选框会贴住表格边界不动，不再跟着内容走，要看全需横向滚动
 - 夹取按帧执行且无过渡动画，快速甩动时可以观察到选框滞后一帧
 - 放行 `touchstart` 之后，单击时浏览器仍可能先聚焦一次再被 `deactivate` 收掉，个别机型上键盘可能闪一下
+- **触屏选中后点别处不走原生变灰**：收键盘要求 blur 掉原生焦点，而上游原生失焦变灰链路要求 surface 保持 `focused`，组件内没有现成方法兼得。真机触屏点别处时选框保持亮蓝，不掉成未激活灰色；桌面直开走原生失焦链路，变灰正常
+- `isCoarsePointer()` 在页面加载时一次性缓存 `matchMedia('(pointer: coarse)')`，DevTools 设备模拟在加载后切换不会刷新。先模拟手机加载再切回桌面，桌面鼠标会被误判触屏、误套收键盘分支，点别处不变灰；真实桌面加载取 `false`、真机触屏取 `true`，缓存值本就正确，线上用户碰不到，属调试场景残留，故不做实时读取改造
 - `pointer: coarse` 在「带触摸屏但主指针是鼠标」的笔记本上为 `false`，那类设备不走触屏分支
 - 若某设备双击仍不可用，退路是「保留单击进编辑 + 补 `nodeContext` 边框按钮」，而不是牺牲滚动与多选
 
 **0002 上下文卡片：**
 
-- 窄屏卡片整体视口居中，三角在卡片中点朝上，不跟随选中节点的左右位置；要跟随需另调 anchorOffset
+- 窄屏卡片视口居中，三角按节点中心偏移；节点落到卡片水平范围之外时，三角被夹到两侧安全边距贴边，不再继续跟着节点横向走
+- 锚点偏移只按 ltr 的 `left` 计算，未处理 rtl 方向（本站为中文 ltr 站）
 - 窄屏阈值 639.98px 写死，跨断点恢复由末尾段按当前 `innerWidth` 重判

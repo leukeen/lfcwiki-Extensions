@@ -1,8 +1,8 @@
 diff --git a/src/ui/contexts/ve.ui.DesktopContext.js b/src/ui/contexts/ve.ui.DesktopContext.js
-index d507f91..b819ec6 100644
+index d507f91..bc0667b 100644
 --- a/src/ui/contexts/ve.ui.DesktopContext.js
 +++ b/src/ui/contexts/ve.ui.DesktopContext.js
-@@ -16,17 +16,28 @@
+@@ -16,17 +16,41 @@
   * @param {jQuery} [config.$popupContainer] Clipping container for context popup
   * @param {number} [config.popupPadding=10] Padding between popup and $popupContainer, can be negative
   */
@@ -29,10 +29,23 @@ index d507f91..b819ec6 100644
  	} );
 +	// lfcwiki: 记录上游默认的 clamp 内边距，供窄屏分支覆盖后在宽屏恢复
 +	this.defaultContainerPadding = this.popup.containerPadding;
++	// lfcwiki: OOUI 在容器滚动、窗口缩放时会自绑重算，并把锚点复位到浮层正中。窄屏卡片
++	// 整卡视口居中后，这会让三角指不到偏左/偏右的节点。这里包住 computePosition：每次
++	// OOUI 定位结束后，窄屏下再按节点中心校正一次锚点水平偏移。覆写的是本实例方法，
++	// 不影响其他 PopupWidget；OOUI 自绑的 position() 内部动态查 this.computePosition，
++	// 所以滚动/缩放触发的重算也会走到这层校正，不会被回写成卡片正中。
++	const oouiComputePosition = this.popup.computePosition.bind( this.popup );
++	this.popup.computePosition = () => {
++		const position = oouiComputePosition();
++		if ( this.getElementWindow().innerWidth <= 639.98 ) {
++			this.adjustNarrowAnchorOffset( this.surface );
++		}
++		return position;
++	};
  	this.position = null;
  	this.embeddable = null;
  	this.boundingRect = null;
-@@ -278,6 +289,19 @@ ve.ui.DesktopContext.prototype.updateDimensions = function () {
+@@ -278,6 +302,19 @@ ve.ui.DesktopContext.prototype.updateDimensions = function () {
  		this.popup.setAlignment( 'center' );
  	}
  
@@ -52,7 +65,7 @@ index d507f91..b819ec6 100644
  	if ( position ) {
  		this.position = position;
  	}
-@@ -411,6 +435,32 @@ ve.ui.DesktopContext.prototype.setPopupSizeAndPosition = function ( repositionOn
+@@ -411,6 +448,69 @@ ve.ui.DesktopContext.prototype.setPopupSizeAndPosition = function ( repositionOn
  
  		this.popup.scrollElementIntoView( { animate: false } );
  	}
@@ -77,11 +90,48 @@ index d507f91..b819ec6 100644
 +		// lfcwiki: 钉住锚点容器后主动重算一次定位。首次显示时卡片宽度刚定型，
 +		// 不主动触发的话 popup 可能停在之前宽度的旧位置，要等下一次滚动/缩放顺带
 +		// 重算才归位；这里直接以新的容器几何重算，保证首次定位即居中。
++		// 锚点偏移由构造时包住的 computePosition 统一校正，这里不重复处理。
 +		this.popup.position();
 +	} else {
 +		// lfcwiki: 宽屏恢复上游默认 clamp 内边距，避免跨断点缩放后被窄屏设置误伤
 +		this.popup.containerPadding = this.defaultContainerPadding;
 +	}
++};
++
++/**
++ * lfcwiki: 窄屏下把锚点三角对准选中节点的水平中心。
++ *
++ * 窄屏卡片整卡视口居中，不再贴着节点，OOUI 默认把锚点画在浮层正中，
++ * 会指不到偏左/偏右的节点。这里在 OOUI 重算定位后，按节点包围框中心
++ * 重写锚点水平偏移，让三角仍指向节点（允许偏离卡片正中）。偏移先 clamp
++ * 到卡片两侧安全边距内，避免三角挤出卡片；锚点隐藏（贴底浮层）时不处理。
++ *
++ * boundingRect 是 surface 内坐标，加 surface 视口左缘换算成视口坐标，
++ * 再与浮层左缘相减；取值都是实时 getBoundingClientRect，不累积滚动偏移。
++ *
++ * @param {ve.ui.Surface} surface 当前 UI surface
++ */
++ve.ui.DesktopContext.prototype.adjustNarrowAnchorOffset = function ( surface ) {
++	const popup = this.popup;
++	if ( !this.boundingRect || !popup.hasAnchor() ) {
++		return;
++	}
++	const popupNode = popup.$element[ 0 ];
++	if ( !popupNode ) {
++		return;
++	}
++	const surfaceRect = surface.getBoundingClientRect();
++	const popupRect = popupNode.getBoundingClientRect();
++	if ( !surfaceRect || !popupRect ) {
++		return;
++	}
++	const nodeCenterX = surfaceRect.left + this.boundingRect.left + this.boundingRect.width / 2;
++	let offset = nodeCenterX - popupRect.left;
++	const anchorSize = popup.$anchor[ 0 ].scrollWidth;
++	const minOffset = 2 * anchorSize;
++	const maxOffset = Math.max( minOffset, popupRect.width - 2 * anchorSize );
++	offset = Math.min( Math.max( offset, minOffset ), maxOffset );
++	popup.$anchor.css( 'left', offset + 'px' );
  };
  
  /**
