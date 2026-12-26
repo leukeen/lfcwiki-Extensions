@@ -242,14 +242,11 @@ MF 能这么干，是因为它有表格边框那三个按钮（`ve.ui.TableLineC
 
 ### 根因
 
-**偏右：clamp 以带皮肤边距的 surface 为边界，把居中卡片误判左出界。**
-PopupWidget 的边缘收敛（clamp）用 `$container`（surface view `.ve-ce-surface`）作边界。这个容器左右带 Citizen 皮肤边距、比视口窄。卡片在视口居中后，落入表面左边距的那段被 clamp 误判为「左出界」，于是把卡片往右推。
+**偏右：** clamp 以带皮肤边距、比视口窄的 surface 内容区为边界，把视口居中的卡片误判左出界而右推。
 
-**纵滚漂移：定位只能调锚点容器，不能读浮层实测位置反推。**
-锚点容器是 0 宽定位元素（PopupWidget 的 `$floatableContainer`，与 `this.$element` 同一元素），浮层位置由 OOUI 按它的几何计算。读浮层实测位置反推容器坐标，会和 OOUI 的滚动重算形成开环，纵滚时逐次累积漂移。所以只改容器坐标，不碰浮层内联 `left`。
+**纵滚漂移：** 锚点容器是 0 宽定位元素，只能调它的坐标；读浮层实测位置反推会和 OOUI 滚动重算形成开环、逐次累积漂移，故不碰浮层内联 `left`。
 
-**首次显示不居中：宽度刚定型，需主动重算一次。**
-首次弹出时卡片宽度才刚算出来，不主动触发定位会停在之前宽度的旧位置，要等下一次滚动 / 缩放顺带触发才归位。
+**首次显示：** 卡片宽度刚定型，需主动 `position()` 重算一次，否则停在旧宽度的旧位置。
 
 ### 改了什么
 
@@ -257,9 +254,9 @@ PopupWidget 的边缘收敛（clamp）用 `$container`（surface view `.ve-ce-su
 
 **`src/ui/contexts/ve.ui.DesktopContext.js`**
 
-- 构造 PopupWidget 时按窄屏判定定型 `containerPadding`：窄屏给一个极远阈值（`-10000`）把 clamp 推挤阈值放到边界外，等于禁用 clamp 的二次推挤；同时记下上游默认值供宽屏恢复。必须在构造时定型——`computePosition` 中途就先读到默认 padding，末尾再覆盖时序太晚。
-- `updateDimensions` 窄屏段：去掉上游表格分支可能刚加上的 `embedded` 样式，`setAlignment('center')`，`position.x` 喂视口中线。
-- `setPopupSizeAndPosition` 末尾：窄屏把锚点容器 `left` 钉到视口中线（视口中线减去 `offsetParent` 的 left 换算成容器相对坐标），再主动 `popup.position()` 重算；宽屏恢复默认 `containerPadding`，避免跨断点缩放被窄屏设置误伤。完整定位与滚动重算两条路径都套这段。
+- 构造 PopupWidget 时定型 `containerPadding`：窄屏给 `-10000` 禁用 clamp 推挤，记下上游默认值供宽屏恢复（须构造时定型，末尾覆盖时序太晚）。
+- `updateDimensions` 窄屏段：去 `embedded` 样式、`setAlignment('center')`，`position.x` 喂视口中线。
+- `setPopupSizeAndPosition` 末尾：窄屏把锚点容器钉到视口中线并主动 `position()`；宽屏恢复默认 `containerPadding`。
 
 **`src/ui/styles/ve.ui.DesktopContext.less`**：窄屏卡片 `max-width: calc(100vw - 20px)`，留左右边距，避免右侧按钮被裁。
 

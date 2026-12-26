@@ -24,8 +24,10 @@ extensions/
 ├── README.md
 ├── docs/
 │   └── 部署-扩展外置.md
+├── patches/              # 未 fork 扩展的本站补丁清单，apply-patches.sh 幂等重放
 ├── scripts/
-│   └── install-extension-deps.sh  # 重建后补装 Composer 依赖
+│   ├── install-extension-deps.sh  # 重建后补装 Composer 依赖
+│   └── apply-patches.sh            # 重放 patches/ 下的补丁
 ├── AbuseFilter/           # 子模块
 ├── CategoryTree/          # 子模块
 └── ...
@@ -46,6 +48,8 @@ git clone --recurse-submodules -b 1.47-leukeen https://github.com/leukeen/lfcwik
 ```bash
 git submodule update --init --recursive
 ```
+
+重放本站补丁（`patches/`，幂等）：`bash scripts/apply-patches.sh`
 
 补装扩展的 Composer 依赖（`vendor/` 不进 git，AntiSpoof、CommentStreams 缺了会 500）：
 
@@ -79,6 +83,8 @@ git commit -m "chore(ext): 升级 扩展名 到上游最新 REL1_47"
 
 > 只改子模块目录而不推送到 fork，指针指向的提交在别人机器上取不到，拉取会直接失败。
 
+暂不 fork 的小改动，补丁存 `patches/`，由 `scripts/apply-patches.sh` 幂等重放。见 [patches/VisualEditor/lib/ve/README.md](patches/VisualEditor/lib/ve/README.md)。
+
 ## 部署
 
 见 [docs/部署-扩展外置.md](docs/部署-扩展外置.md)。核心要点：仓库克隆到 `/www/wwwroot/mw-utils/lfcwiki-Extensions`，
@@ -87,4 +93,4 @@ git commit -m "chore(ext): 升级 扩展名 到上游最新 REL1_47"
 ## 许可
 
 各扩展版权归各自上游作者所有，许可协议见各子模块目录内的 `COPYING` / `LICENSE`。本仓库自身只包含
-`LoadExtensions.php`、`.gitmodules`、`scripts/`、`docs/` 与本说明文档。
+`LoadExtensions.php`、`.gitmodules`、`scripts/`、`docs/`、`patches/` 与本说明文档。
