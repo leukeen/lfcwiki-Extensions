@@ -257,6 +257,12 @@ $wgIWDPrefixes[] = [
 
 wfLoadExtension( 'lfcwikiMessages', "$lfcwikiExtensionsPath/lfcwikiMessages/extension.json" ); // CC 与 GFDL 授权文案本地化
 
+// 测试功能「基于段落的编辑冲突」默认开启：BetaFeatures 会把 beta 功能默认压成 false，
+// 这里在其后覆写回 true；用户在偏好里显式关闭后写入数据库，优先于该默认值。
+$wgHooks['UserGetDefaultOptions'][] = static function ( array &$defaultOptions ) {
+	$defaultOptions['twocolconflict'] = true;
+};
+
 /* ------------------------------------------------------------------
  * 十、搜索栈（顺序敏感，放在最后）
  * 三条不能调换：AdvancedSearch 的 extension.json 声明依赖 CirrusSearch，
