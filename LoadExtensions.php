@@ -126,7 +126,7 @@ wfLoadExtension( 'RevisionSlider', "$lfcwikiExtensionsPath/RevisionSlider/extens
 wfLoadExtension( 'SandboxLink', "$lfcwikiExtensionsPath/SandboxLink/extension.json" );        // 个人工具栏「我的沙盒」入口
 wfLoadExtension( 'TemplateSandbox', "$lfcwikiExtensionsPath/TemplateSandbox/extension.json" ); // Special:TemplateSandbox，模板改动的沙盒预览
 wfLoadExtension( 'TwoColConflict', "$lfcwikiExtensionsPath/TwoColConflict/extension.json" );  // 双栏编辑冲突解决
-// 双栏编辑冲突（TwoColConflict）：默认登记为 Beta 功能，关掉门控让所有人直接用到
+// 双栏编辑冲突（TwoColConflict）：登记为 Beta 功能，在偏好「测试功能」里开关
 $wgTwoColConflictBetaFeature = true;
 
 wfLoadExtension( 'VisualEditor', "$lfcwikiExtensionsPath/VisualEditor/extension.json" );      // 可视化编辑
